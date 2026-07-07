@@ -1,104 +1,130 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import API from "../api/api";
-import Sidebar from "../components/Sidebar";
+import { useToast } from "../context/ToastContext";
+import StatsCard from "../components/StatsCard";
 import StatusBadge from "../components/StatusBadge";
+import EmptyState from "../components/EmptyState";
+import Modal from "../components/Modal";
+import Button from "../components/Button";
+import { FiUsers, FiDollarSign, FiAlertTriangle, FiClock } from "react-icons/fi";
+import "../styles/dashboard-common.css";
 
 function ReceptionistDashboard() {
-  // ✅ STATE
   const [appointments, setAppointments] = useState([]);
-  const today = new Date().toISOString().slice(0, 10);
+  const [loading, setLoading] = useState(true);
+  const [feeModal, setFeeModal] = useState(null); // appointment object
+  const [feeAmount, setFeeAmount] = useState("");
+  const [feeLoading, setFeeLoading] = useState(false);
+  const today = new Date().toLocaleDateString("en-CA");
+  const { showToast } = useToast();
 
-  // ✅ DERIVED VALUE (THIS WAS THE BUG FIX)
-  const totalFees = appointments
-    .filter((a) => a.feesPaid)
-    .reduce((sum, a) => sum + a.feesAmount, 0);
-
-  // ✅ EFFECT
-  useEffect(() => {
-    API.get(`/receptionist/queue/${today}`)
-      .then((res) => setAppointments(res.data))
-      .catch(() => alert("Failed to load queue"));
-  }, [today]);
-
-  // ✅ FUNCTION
-  const collectFees = (id) => {
-    const amount = Number(prompt("Enter fees amount (₹)"));
-
-    if (!amount || amount <= 0) {
-      alert("Invalid amount");
-      return;
+  const fetchQueue = useCallback(async () => {
+    try {
+      const res = await API.get(`/receptionist/queue/${today}`);
+      setAppointments(res.data);
+    } catch {
+      showToast("Failed to load queue", "error");
+    } finally {
+      setLoading(false);
     }
+  }, [today, showToast]);
 
-    API.put(`/receptionist/collect/${id}`, { feesAmount: amount })
-      .then(() => {
-        alert("Fees collected successfully");
-        window.location.reload();
-      });
+  useEffect(() => { fetchQueue(); }, [fetchQueue]);
+
+  const collectFees = async () => {
+    const amount = Number(feeAmount);
+    if (!amount || amount <= 0) { showToast("Enter a valid amount", "warning"); return; }
+
+    setFeeLoading(true);
+    try {
+      await API.put(`/receptionist/collect/${feeModal._id}`, { feesAmount: amount });
+      showToast("Fees collected successfully!", "success");
+      setFeeModal(null);
+      setFeeAmount("");
+      fetchQueue();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to collect fees", "error");
+    } finally {
+      setFeeLoading(false);
+    }
   };
 
-  // ✅ JSX RETURN
+  const markEmergency = async (id) => {
+    try {
+      await API.put(`/receptionist/emergency/${id}`);
+      showToast("Marked as emergency", "success");
+      fetchQueue();
+    } catch {
+      showToast("Failed to mark emergency", "error");
+    }
+  };
+
+  const totalFees = appointments.filter((a) => a.paymentStatus === "paid").reduce((sum, a) => sum + (a.feesAmount || 0), 0);
+  const pendingPayments = appointments.filter((a) => a.paymentStatus === "pending").length;
+
+  if (loading) {
+    return <div className="page-loading"><div className="spinner" /><p>Loading queue...</p></div>;
+  }
+
   return (
-    <>
-      <Sidebar />
-
-      <div style={{ marginLeft: "220px", padding: "20px" }}>
-        <h2>Receptionist Dashboard</h2>
-        <p style={{ color: "#555" }}>Logged in as Receptionist</p>
-
-        {/* 🔵 DAILY SUMMARY */}
-        <div
-          style={{
-            background: "#e3f2fd",
-            padding: "15px",
-            borderRadius: "8px",
-            marginBottom: "20px",
-          }}
-        >
-          <h3>Today’s Collection</h3>
-          <p><b>Total Fees Collected:</b> ₹{totalFees}</p>
+    <section className="dashboard-page fade-in">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Reception Dashboard</h1>
+          <p className="page-subtitle">Manage patient queue and fees</p>
         </div>
-
-        {/* 🔵 APPOINTMENT LIST */}
-        {appointments.map((a) => (
-          <div
-            key={a._id}
-            style={{
-              background: "white",
-              padding: "16px",
-              marginBottom: "12px",
-              borderRadius: "8px",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              <p><b>Patient:</b> {a.patient.name}</p>
-              <p><b>Queue:</b> #{a.queueNumber}</p>
-              <StatusBadge status={a.status} />
-              <p><b>Fees:</b> {a.feesPaid ? `₹${a.feesAmount}` : "Not Paid"}</p>
-            </div>
-
-            {!a.feesPaid && (
-              <button
-                onClick={() => collectFees(a._id)}
-                style={{
-                  background: "#4caf50",
-                  color: "white",
-                  border: "none",
-                  padding: "8px 14px",
-                  borderRadius: "6px",
-                  cursor: "pointer",
-                }}
-              >
-                Collect Fees
-              </button>
-            )}
-          </div>
-        ))}
       </div>
-    </>
+
+      <div className="stats-row">
+        <StatsCard icon={<FiUsers />} label="Total Queue" value={appointments.length} color="primary" />
+        <StatsCard icon={<FiDollarSign />} label="Collected" value={`₹${totalFees}`} color="success" delay={100} />
+        <StatsCard icon={<FiClock />} label="Pending" value={pendingPayments} color="warning" delay={200} />
+      </div>
+
+      <h2 className="section-title">Today's Queue</h2>
+
+      {appointments.length === 0 ? (
+        <EmptyState icon={<FiUsers />} title="No patients in queue" description="The queue is empty for today." />
+      ) : (
+        <div className="card-list">
+          {appointments.map((a, i) => (
+            <div key={a._id} className="appointment-card" style={{ animationDelay: `${i * 60}ms` }}>
+              <div className="card-left"><div className="queue-number">#{a.queueNumber}</div></div>
+              <div className="card-body">
+                <div className="card-row"><span className="card-label">Patient</span><span className="card-value">{a.patient?.name || "Unknown"}</span></div>
+                <div className="card-row"><span className="card-label">Status</span><StatusBadge status={a.status} /></div>
+                {a.isEmergency && (<div className="card-row"><span className="emergency-badge"><span className="emergency-pulse" />EMERGENCY</span></div>)}
+                <div className="card-row"><span className="card-label">Payment</span><span className={a.paymentStatus === "paid" ? "fee-paid" : "fee-pending"}>{a.paymentStatus === "paid" ? `₹${a.feesAmount}` : "Not Paid"}</span></div>
+              </div>
+              <div className="card-actions" style={{ display: "flex", gap: "8px" }}>
+                {a.paymentStatus !== "paid" && (
+                  <Button variant="success" size="sm" onClick={() => { setFeeModal(a); setFeeAmount(""); }} icon={<FiDollarSign />}>Collect Fee</Button>
+                )}
+                {!a.isEmergency && a.status === "waiting" && (
+                  <Button variant="danger" size="sm" onClick={() => markEmergency(a._id)} icon={<FiAlertTriangle />}>Emergency</Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Fee Collection Modal */}
+      <Modal isOpen={!!feeModal} onClose={() => setFeeModal(null)} title="Collect Fees"
+        footer={<><Button variant="secondary" onClick={() => setFeeModal(null)}>Cancel</Button><Button variant="success" onClick={collectFees} loading={feeLoading}>Collect ₹{feeAmount || "0"}</Button></>}>
+        {feeModal && (
+          <>
+            <p style={{ marginBottom: "var(--space-4)", color: "var(--text-secondary)" }}>
+              Collecting fees for <strong>{feeModal.patient?.name}</strong> — Queue #{feeModal.queueNumber}
+            </p>
+            <div className="modal-field">
+              <label className="modal-label">Fee Amount (₹)</label>
+              <input type="number" className="modal-input" placeholder="Enter amount" value={feeAmount} onChange={(e) => setFeeAmount(e.target.value)} min="1" autoFocus />
+            </div>
+          </>
+        )}
+      </Modal>
+    </section>
   );
 }
 

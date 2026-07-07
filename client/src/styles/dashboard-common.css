@@ -1,0 +1,143 @@
+/* Shared dashboard styles */
+.dashboard-page { animation: fadeIn 0.4s ease-out; }
+
+.page-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 60vh;
+  gap: var(--space-4);
+  color: var(--text-secondary);
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid var(--gray-200);
+  border-top-color: var(--primary-500);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--space-8);
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.page-title { font-size: var(--font-3xl); font-weight: 800; color: var(--text-primary); }
+.page-subtitle { font-size: var(--font-sm); color: var(--text-secondary); margin-top: var(--space-1); }
+.section-title { font-size: var(--font-xl); font-weight: 700; color: var(--text-primary); margin: var(--space-8) 0 var(--space-4); }
+
+.stats-row {
+  display: flex;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+}
+
+/* Appointment Cards */
+.card-list { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.appointment-card {
+  background: var(--bg-secondary);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  transition: all var(--transition-base);
+  animation: slideInUp 0.4s ease-out both;
+}
+
+.appointment-card:hover { box-shadow: var(--shadow-card-hover); transform: translateY(-2px); }
+
+.card-left { flex-shrink: 0; }
+
+.queue-number {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--primary-50), var(--primary-100));
+  color: var(--primary-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-xl);
+  font-weight: 800;
+}
+
+.card-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); }
+.card-row { display: flex; align-items: center; gap: var(--space-3); }
+.card-label { font-size: var(--font-sm); color: var(--text-tertiary); min-width: 60px; }
+.card-value { font-size: var(--font-sm); font-weight: 600; color: var(--text-primary); }
+.card-actions { flex-shrink: 0; }
+
+/* Now Serving Card */
+.now-serving {
+  background: linear-gradient(135deg, var(--primary-500), var(--primary-700));
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  color: white;
+  margin-bottom: var(--space-5);
+  box-shadow: 0 8px 32px rgba(99, 102, 241, 0.3);
+  animation: scaleIn 0.4s ease-out;
+}
+
+.now-serving-label { font-size: var(--font-sm); font-weight: 600; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.05em; }
+.now-serving-number { font-size: var(--font-4xl); font-weight: 800; }
+.now-serving-name { font-size: var(--font-lg); opacity: 0.9; }
+
+/* Modal form fields */
+.modal-field { margin-bottom: var(--space-4); }
+.modal-label { display: block; font-size: var(--font-sm); font-weight: 600; color: var(--text-primary); margin-bottom: var(--space-2); }
+
+.modal-input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-family);
+  font-size: var(--font-base);
+  border: 1.5px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  outline: none;
+  transition: all var(--transition-fast);
+}
+
+.modal-input:focus { border-color: var(--primary-500); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+
+/* Emergency badge */
+.emergency-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--danger-50);
+  color: var(--danger-600);
+  font-size: var(--font-xs);
+  font-weight: 700;
+}
+
+.emergency-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger-500);
+  animation: pulse 1s infinite;
+}
+
+/* Fee info */
+.fee-paid { color: var(--success-600); font-weight: 600; }
+.fee-pending { color: var(--warning-600); font-weight: 600; }
+
+@media (max-width: 768px) {
+  .stats-row { flex-direction: column; }
+  .appointment-card { flex-direction: column; align-items: flex-start; }
+  .page-header { flex-direction: column; }
+}

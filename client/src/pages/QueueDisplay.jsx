@@ -1,67 +1,71 @@
 import { useEffect, useState, useCallback } from "react";
 import API from "../api/api";
+import "../styles/queue-display.css";
 
 function QueueDisplay() {
-  const [appointments, setAppointments] = useState([]);
-  const today = new Date().toISOString().slice(0, 10);
+  const [queue, setQueue] = useState([]);
+  const today = new Date().toLocaleDateString("en-CA");
 
   const fetchQueue = useCallback(async () => {
     try {
-      const res = await API.get(`/doctor/queue/${today}`);
-      setAppointments(res.data);
-    } catch (err) {
-      console.log("Failed to load queue");
+      const res = await API.get(`/appointments/queue/public/${today}`);
+      setQueue(res.data);
+    } catch {
+      console.error("Failed to load queue display");
     }
   }, [today]);
 
   useEffect(() => {
     fetchQueue();
-
     const interval = setInterval(fetchQueue, 5000);
-
     return () => clearInterval(interval);
   }, [fetchQueue]);
 
-  const current = appointments.find(a => a.status === "in-progress");
-  const next = appointments.find(a => a.status === "waiting");
+  const current = queue.find((a) => a.status === "in-progress");
+  const next = queue.find((a) => a.status === "waiting");
+  const upcoming = queue.filter((a) => a.status === "waiting").slice(1, 7);
 
-  const upcoming = appointments
-    .filter(a => a.status === "waiting")
-    .slice(1, 5);
+  const now = new Date();
+  const timeString = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  const dateString = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
   return (
-    <div
-      style={{
-        textAlign: "center",
-        padding: "40px",
-        fontFamily: "Arial"
-      }}
-    >
-      <h1>Clinic Queue Display</h1>
+    <div className="qd-page">
+      <header className="qd-header">
+        <h1 className="qd-title">ClinicQ</h1>
+        <div className="qd-time">
+          <span className="qd-time-clock">{timeString}</span>
+          <span className="qd-time-date">{dateString}</span>
+        </div>
+      </header>
 
-      <div style={{ marginTop: "40px" }}>
-        <h2>Now Serving</h2>
-        <h1 style={{ color: "green" }}>
-          {current ? `#${current.queueNumber}` : "-"}
-        </h1>
+      <div className="qd-main">
+        <div className="qd-now">
+          <span className="qd-now-label">Now Serving</span>
+          <div className="qd-now-number">{current ? `#${current.queueNumber}` : "—"}</div>
+          {current && <div className="qd-now-name">{current.patientName}</div>}
+          <div className="qd-now-pulse" />
+        </div>
+
+        <div className="qd-next">
+          <span className="qd-next-label">Next</span>
+          <div className="qd-next-number">{next ? `#${next.queueNumber}` : "—"}</div>
+          {next && <div className="qd-next-name">{next.patientName}</div>}
+        </div>
       </div>
 
-      <div style={{ marginTop: "30px" }}>
-        <h3>Next Patient</h3>
-        <h2>
-          {next ? `#${next.queueNumber}` : "-"}
-        </h2>
-      </div>
-
-      <div style={{ marginTop: "40px" }}>
-        <h3>Upcoming Queue</h3>
-
-        {upcoming.map((a) => (
-          <p key={a._id} style={{ fontSize: "20px" }}>
-            #{a.queueNumber}
-          </p>
-        ))}
-      </div>
+      {upcoming.length > 0 && (
+        <div className="qd-upcoming">
+          <h2 className="qd-upcoming-title">Upcoming</h2>
+          <div className="qd-upcoming-grid">
+            {upcoming.map((a) => (
+              <div key={a._id} className={`qd-upcoming-item ${a.isEmergency ? "qd-emergency" : ""}`}>
+                #{a.queueNumber}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

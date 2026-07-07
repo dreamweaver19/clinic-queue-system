@@ -1,138 +1,120 @@
 import { useEffect, useState, useCallback } from "react";
 import API from "../api/api";
+import { useToast } from "../context/ToastContext";
+import StatsCard from "../components/StatsCard";
 import StatusBadge from "../components/StatusBadge";
-import Sidebar from "../components/Sidebar";
+import EmptyState from "../components/EmptyState";
+import Modal from "../components/Modal";
+import Button from "../components/Button";
+import { FiUsers, FiClock, FiCheckCircle, FiPlay, FiAlertCircle } from "react-icons/fi";
+import "../styles/dashboard-common.css";
 
 function DoctorDashboard() {
   const [appointments, setAppointments] = useState([]);
-  const today = new Date().toISOString().slice(0, 10);
+  const [loading, setLoading] = useState(true);
+  const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [confirmModal, setConfirmModal] = useState(null); // { id, action }
+  const [actionLoading, setActionLoading] = useState(false);
+  const { showToast } = useToast();
 
   const fetchQueue = useCallback(async () => {
     try {
-      const res = await API.get(`/doctor/queue/${today}`);
+      const res = await API.get(`/doctor/queue/${selectedDate}`);
       setAppointments(res.data);
+    } catch {
+      showToast("Failed to load queue", "error");
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedDate, showToast]);
+
+  useEffect(() => { setLoading(true); fetchQueue(); }, [fetchQueue]);
+
+  const handleAction = async () => {
+    if (!confirmModal) return;
+    setActionLoading(true);
+    try {
+      const endpoint = confirmModal.action === "start" ? `/doctor/start/${confirmModal.id}` : `/doctor/complete/${confirmModal.id}`;
+      await API.put(endpoint);
+      showToast(confirmModal.action === "start" ? "Consultation started" : "Consultation completed", "success");
+      setConfirmModal(null);
+      fetchQueue();
     } catch (err) {
-      alert("Failed to load queue");
-    }
-  }, [today]);
-
-  useEffect(() => {
-    fetchQueue();
-  }, [fetchQueue]);
-
-  const startAppointment = async (id) => {
-    try {
-      await API.put(`/doctor/start/${id}`);
-      fetchQueue();
-    } catch {
-      alert("Failed to start appointment");
+      showToast(err.response?.data?.message || "Action failed", "error");
+    } finally {
+      setActionLoading(false);
     }
   };
 
-  const completeAppointment = async (id) => {
-    try {
-      await API.put(`/doctor/complete/${id}`);
-      fetchQueue();
-    } catch {
-      alert("Failed to complete appointment");
-    }
-  };
+  const current = appointments.find((a) => a.status === "in-progress");
+  const waitingList = appointments.filter((a) => a.status === "waiting");
+  const completedCount = appointments.filter((a) => a.status === "completed").length;
 
-  const current = appointments.find(a => a.status === "in-progress");
-  const next = appointments.find(a => a.status === "waiting");
+  if (loading) {
+    return <div className="page-loading"><div className="spinner" /><p>Loading queue...</p></div>;
+  }
 
   return (
-    <>
-      <Sidebar />
-
-      <div style={{ marginLeft: "220px", padding: "20px" }}>
-        <h2>Doctor Dashboard</h2>
-        <p style={{ color: "#555" }}>Logged in as Doctor</p>
-
-        <div
-          style={{
-            display: "flex",
-            gap: "20px",
-            marginBottom: "20px"
-          }}
-        >
-          <div style={{ background: "#e3f2fd", padding: "15px", borderRadius: "8px" }}>
-            <h3>Now Serving</h3>
-            <p>{current ? `Queue #${current.queueNumber}` : "None"}</p>
-          </div>
-
-          <div style={{ background: "#fff3e0", padding: "15px", borderRadius: "8px" }}>
-            <h3>Next</h3>
-            <p>{next ? `Queue #${next.queueNumber}` : "None"}</p>
-          </div>
+    <section className="dashboard-page fade-in">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Doctor Dashboard</h1>
+          <p className="page-subtitle">Manage your patient queue</p>
         </div>
-
-        <h4>Queue for {today}</h4>
-
-        {appointments.length === 0 && (
-          <p>No appointments for today.</p>
-        )}
-
-        {appointments.map((a) => (
-          <div
-            key={a._id}
-            style={{
-              background: "white",
-              borderRadius: "8px",
-              padding: "15px",
-              marginBottom: "12px",
-              boxShadow: "0 2px 6px rgba(0,0,0,0.08)",
-              borderLeft:
-                a.status === "in-progress"
-                  ? "6px solid green"
-                  : a.status === "completed"
-                  ? "6px solid gray"
-                  : "6px solid orange",
-            }}
-          >
-            <p><b>Patient:</b> {a.patient?.name}</p>
-            <p><b>Queue:</b> #{a.queueNumber}</p>
-
-            <StatusBadge status={a.status} />
-
-            {a.status === "waiting" && (
-              <button
-                onClick={() => startAppointment(a._id)}
-                style={{
-                  marginTop: "10px",
-                  marginRight: "10px",
-                  background: "#1976d2",
-                  color: "white",
-                  border: "none",
-                  padding: "6px 10px",
-                  borderRadius: "5px",
-                  cursor: "pointer"
-                }}
-              >
-                Start
-              </button>
-            )}
-
-            {a.status === "in-progress" && (
-              <button
-                onClick={() => completeAppointment(a._id)}
-                style={{
-                  marginTop: "10px",
-                  background: "#4caf50",
-                  color: "white",
-                  border: "none",
-                  padding: "6px 10px",
-                  borderRadius: "5px",
-                  cursor: "pointer"
-                }}
-              >
-                Complete
-              </button>
-            )}
-          </div>
-        ))}
+        <input type="date" className="modal-input" style={{ maxWidth: 200 }} value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} />
       </div>
-    </>
+
+      <div className="stats-row">
+        <StatsCard icon={<FiUsers />} label="Total Patients" value={appointments.length} color="primary" />
+        <StatsCard icon={<FiClock />} label="Waiting" value={waitingList.length} color="warning" delay={100} />
+        <StatsCard icon={<FiCheckCircle />} label="Completed" value={completedCount} color="success" delay={200} />
+      </div>
+
+      {current && (
+        <div className="now-serving">
+          <span className="now-serving-label">Now Serving</span>
+          <div className="now-serving-number">#{current.queueNumber}</div>
+          <div className="now-serving-name">{current.patient?.name}</div>
+        </div>
+      )}
+
+      <h2 className="section-title">Patient Queue</h2>
+
+      {appointments.length === 0 ? (
+        <EmptyState icon={<FiUsers />} title="No patients today" description="Your queue is empty for the selected date." />
+      ) : (
+        <div className="card-list">
+          {appointments.map((a, i) => (
+            <div key={a._id} className="appointment-card" style={{ animationDelay: `${i * 60}ms` }}>
+              <div className="card-left"><div className="queue-number">#{a.queueNumber}</div></div>
+              <div className="card-body">
+                <div className="card-row"><span className="card-label">Patient</span><span className="card-value">{a.patient?.name || "Unknown"}</span></div>
+                <div className="card-row"><span className="card-label">Status</span><StatusBadge status={a.status} /></div>
+                {a.isEmergency && (<div className="card-row"><span className="emergency-badge"><span className="emergency-pulse" />EMERGENCY</span></div>)}
+                <div className="card-row"><span className="card-label">Payment</span><span className={a.paymentStatus === "paid" ? "fee-paid" : "fee-pending"}>{a.paymentStatus === "paid" ? `₹${a.feesAmount} Paid` : "Pending"}</span></div>
+              </div>
+              <div className="card-actions">
+                {a.status === "waiting" && a.paymentStatus === "paid" && (
+                  <Button variant="primary" size="sm" onClick={() => setConfirmModal({ id: a._id, action: "start" })} icon={<FiPlay />}>Start</Button>
+                )}
+                {a.status === "waiting" && a.paymentStatus !== "paid" && (
+                  <Button variant="secondary" size="sm" disabled icon={<FiAlertCircle />}>Awaiting Payment</Button>
+                )}
+                {a.status === "in-progress" && (
+                  <Button variant="success" size="sm" onClick={() => setConfirmModal({ id: a._id, action: "complete" })} icon={<FiCheckCircle />}>Complete</Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Modal isOpen={!!confirmModal} onClose={() => setConfirmModal(null)}
+        title={confirmModal?.action === "start" ? "Start Consultation" : "Complete Consultation"}
+        footer={<><Button variant="secondary" onClick={() => setConfirmModal(null)}>Cancel</Button><Button variant={confirmModal?.action === "start" ? "primary" : "success"} onClick={handleAction} loading={actionLoading}>{confirmModal?.action === "start" ? "Start Now" : "Mark Complete"}</Button></>}>
+        <p>{confirmModal?.action === "start" ? "Start consultation with this patient?" : "Mark this consultation as complete?"}</p>
+      </Modal>
+    </section>
   );
 }
 

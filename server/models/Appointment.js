@@ -12,20 +12,19 @@ const appointmentSchema = new mongoose.Schema(
       ref: "User",
     },
     date: {
-      type: String, // YYYY-MM-DD
-      required: true,
+      type: String, // YYYY-MM-DD format
+      required: [true, "Date is required"],
+      match: [/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format"],
     },
     queueNumber: {
       type: Number,
       required: true,
-    },
-    feesPaid: {
-      type: Boolean,
-      default: false,
+      min: 1,
     },
     feesAmount: {
       type: Number,
       default: 0,
+      min: [0, "Fees cannot be negative"],
     },
     isEmergency: {
       type: Boolean,
@@ -33,16 +32,22 @@ const appointmentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["waiting", "in-progress", "completed"],
+      enum: ["waiting", "in-progress", "completed", "cancelled"],
       default: "waiting",
     },
     paymentStatus: {
-    type: String,
-    enum: ["pending", "paid"],
-    default: "pending"
+      type: String,
+      enum: ["pending", "paid"],
+      default: "pending",
     },
   },
   { timestamps: true }
 );
+
+// Indexes for efficient queries
+appointmentSchema.index({ date: 1, queueNumber: 1 });
+appointmentSchema.index({ patient: 1, date: 1 });
+appointmentSchema.index({ doctor: 1, date: 1 });
+appointmentSchema.index({ date: 1, status: 1 });
 
 module.exports = mongoose.model("Appointment", appointmentSchema);

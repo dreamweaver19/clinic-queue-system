@@ -1,21 +1,19 @@
+import "../styles/status-badge.css";
+
+const statusConfig = {
+  waiting: { label: "Waiting", className: "badge-warning" },
+  "in-progress": { label: "In Progress", className: "badge-info" },
+  completed: { label: "Completed", className: "badge-success" },
+  cancelled: { label: "Cancelled", className: "badge-neutral" },
+};
+
 function StatusBadge({ status }) {
-  const colors = {
-    waiting: "#ff9800",
-    "in-progress": "#2196f3",
-    completed: "#4caf50",
-  };
+  const config = statusConfig[status] || { label: status, className: "badge-neutral" };
 
   return (
-    <span
-      style={{
-        padding: "4px 8px",
-        borderRadius: "6px",
-        color: "white",
-        background: colors[status] || "gray",
-        fontSize: "12px",
-      }}
-    >
-      {status}
+    <span className={`status-badge ${config.className}`}>
+      {config.className === "badge-info" && <span className="badge-pulse" />}
+      {config.label}
     </span>
   );
 }

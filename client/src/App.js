@@ -1,41 +1,58 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import { ToastProvider } from "./context/ToastContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Layout from "./components/Layout";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-
 import PatientDashboard from "./pages/PatientDashboard";
 import DoctorDashboard from "./pages/DoctorDashboard";
 import ReceptionistDashboard from "./pages/ReceptionistDashboard";
-
 import QueueDisplay from "./pages/QueueDisplay";
 
 function App() {
   return (
-    <BrowserRouter>
+    <AuthProvider>
+      <ToastProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Auth pages */}
+            <Route path="/" element={<Login />} />
+            <Route path="/register" element={<Register />} />
 
-      <Routes>
+            {/* Protected dashboard pages with shared layout */}
+            <Route element={
+              <ProtectedRoute allowedRoles={["patient", "doctor", "receptionist"]}>
+                <Layout />
+              </ProtectedRoute>
+            }>
+              <Route path="/dashboard" element={
+                <ProtectedRoute allowedRoles={["patient"]}><PatientDashboard /></ProtectedRoute>
+              } />
+              <Route path="/appointments" element={
+                <ProtectedRoute allowedRoles={["patient"]}><PatientDashboard /></ProtectedRoute>
+              } />
+              <Route path="/doctor" element={
+                <ProtectedRoute allowedRoles={["doctor"]}><DoctorDashboard /></ProtectedRoute>
+              } />
+              <Route path="/queue" element={
+                <ProtectedRoute allowedRoles={["doctor"]}><DoctorDashboard /></ProtectedRoute>
+              } />
+              <Route path="/reception" element={
+                <ProtectedRoute allowedRoles={["receptionist"]}><ReceptionistDashboard /></ProtectedRoute>
+              } />
+            </Route>
 
-        {/* Authentication */}
-        <Route path="/" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+            {/* Public queue display — no auth */}
+            <Route path="/display" element={<QueueDisplay />} />
 
-        {/* Patient */}
-        <Route path="/dashboard" element={<PatientDashboard />} />
-        <Route path="/appointments" element={<PatientDashboard />} />
-
-        {/* Doctor */}
-        <Route path="/doctor" element={<DoctorDashboard />} />
-        <Route path="/queue" element={<DoctorDashboard />} />
-
-        {/* Receptionist */}
-        <Route path="/reception" element={<ReceptionistDashboard />} />
-
-        {/* Queue Display */}
-        <Route path="/display" element={<QueueDisplay />} />
-
-      </Routes>
-
-    </BrowserRouter>
+            {/* Catch all */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </ToastProvider>
+    </AuthProvider>
   );
 }
 
