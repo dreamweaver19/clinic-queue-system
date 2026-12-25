@@ -7,12 +7,15 @@ import "../styles/layout.css";
 
 function Layout() {
   const { user, logout } = useAuth();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
   const [darkMode, setDarkMode] = useState(false);
 
   const toggleDarkMode = () => {
     setDarkMode(!darkMode);
-    document.documentElement.setAttribute("data-theme", !darkMode ? "dark" : "light");
+    document.documentElement.setAttribute(
+      "data-theme",
+      !darkMode ? "dark" : "light",
+    );
   };
 
   return (
@@ -21,12 +24,20 @@ function Layout() {
 
       <div className={`layout-main ${sidebarOpen ? "" : "sidebar-collapsed"}`}>
         <header className="topbar">
-          <button className="topbar-menu-btn" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Toggle menu">
+          <button
+            className="topbar-menu-btn"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label="Toggle menu"
+          >
             <FiMenu size={20} />
           </button>
 
           <div className="topbar-right">
-            <button className="topbar-icon-btn" onClick={toggleDarkMode} aria-label="Toggle dark mode">
+            <button
+              className="topbar-icon-btn"
+              onClick={toggleDarkMode}
+              aria-label="Toggle dark mode"
+            >
               {darkMode ? <FiSun size={18} /> : <FiMoon size={18} />}
             </button>
 
@@ -40,7 +51,11 @@ function Layout() {
               </div>
             </div>
 
-            <button className="topbar-icon-btn topbar-logout" onClick={logout} aria-label="Logout">
+            <button
+              className="topbar-icon-btn topbar-logout"
+              onClick={logout}
+              aria-label="Logout"
+            >
               <FiLogOut size={18} />
             </button>
           </div>

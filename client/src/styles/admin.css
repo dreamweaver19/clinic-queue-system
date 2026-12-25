@@ -1,0 +1,26 @@
+.owner { width: min(920px,92%); margin: 0 auto; padding: 28px 0 64px; }
+.owner header,.owner-heading,.owner footer,.owner header strong { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+.owner header { border-bottom:1px solid var(--border-light); padding-bottom:20px; }
+.owner header strong { color:var(--primary-600); font-size:18px; gap:8px; }
+.owner-heading { margin:36px 0 24px; }
+.owner h1 { letter-spacing:-1px; line-height:1.25; }
+.owner p,.owner-field small { color:var(--text-secondary); font-size:14px; font-weight:400; }
+.owner-box { padding:clamp(18px,4vw,32px); background:var(--bg-secondary); border-radius:16px; box-shadow:var(--shadow-card); display:grid; gap:20px; }
+.owner form { max-width:590px; }
+.owner-field { display:grid; gap:6px; font-size:14px; font-weight:600; min-width:0; }
+.auth-card .owner-field { color:#334155; }
+.owner-field input,.owner-field select { border:1px solid var(--border-medium); background:var(--bg-primary); color:var(--text-primary); padding:12px; border-radius:9px; width:100%; font:inherit; font-weight:400; }
+.owner article { display:grid; grid-template-columns:minmax(0,1fr) 125px 100px auto; align-items:center; gap:14px; border-top:1px solid var(--border-light); padding-top:18px; overflow-wrap:anywhere; }
+.owner article span,.owner article b { text-transform:capitalize; font-size:14px; }
+.owner article b { width:fit-content; padding:4px 10px; border-radius:20px; background:#f1f5f9; color:#475569; font-size:12px; }
+.owner .active,.owner [role=status] { color:#056452; background:#dcfce7; }
+.owner [role=status] { padding:12px; border-radius:10px; margin-bottom:16px; }
+.owner .pending { color:#92400e; background:#fef3c7; }
+.owner-empty { text-align:center; padding:48px 0; }
+.owner-empty svg { color:var(--primary-500); }
+.owner-error,.owner .owner-error { color:#b91c1c; background:#fef2f2; padding:10px; border-radius:8px; font-size:14px; }
+@media(max-width:670px) {
+  .owner article { grid-template-columns:1fr auto; }
+  .owner article div { grid-column:1/-1; }
+  .owner article button { grid-column:1/-1; }
+}

@@ -1,32 +1,19 @@
 import axios from "axios";
-
+export const base =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://localhost:5000/api" : "/api");
 const API = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || "http://localhost:5000/api",
-  timeout: 10000,
+  baseURL: base,
+  timeout: 60000,
+  withCredentials: true,
+  headers: { "X-ClinicQ": "1" },
 });
-
-// Attach token to every request
-API.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
-// Handle 401 responses (expired/invalid token)
 API.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      if (window.location.pathname !== "/") {
-        window.location.href = "/";
-      }
-    }
-    return Promise.reject(error);
-  }
+  (r) => r,
+  (e) => {
+    if (e.response?.status === 401 && e.config.url !== "/users/profile")
+      window.location.replace("/");
+    return Promise.reject(e);
+  },
 );
-
 export default API;

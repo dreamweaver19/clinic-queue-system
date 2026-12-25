@@ -1,133 +1,255 @@
+const mongoose = require("mongoose");
 const Appointment = require("../models/Appointment");
-
-// Book a new appointment
+const User = require("../models/User");
+const {
+  now,
+  valid,
+  checkDate,
+  available,
+  fail,
+  bus,
+  audit,
+} = require("../services/clinic");
+const { mailReady, deliver } = require("../services/mail");
+const Counter = mongoose.model(
+  "DayCounter",
+  new mongoose.Schema({
+    _id: String,
+    value: Number,
+    assignmentRevision: Number,
+  }),
+);
+const order = { isEmergency: -1, queueNumber: 1, _id: 1 };
+const active = { role: "doctor", staffStatus: "active" };
+const live = { $in: ["waiting", "in-progress"] };
+exports.options = async (req, res) => {
+  const date = req.query.date || now().date;
+  checkDate(date);
+  const doctors = await User.find(active)
+    .select("name capacity days shiftStart shiftEnd")
+    .sort("name");
+  const counts = await Appointment.aggregate([
+    { $match: { date, status: { $ne: "cancelled" } } },
+    { $group: { _id: "$doctor", n: { $sum: 1 } } },
+  ]);
+  res.json({
+    mailReady: mailReady(),
+    date,
+    doctors: doctors
+      .filter((d) => available(d, date))
+      .map((d) => ({
+        id: d.id,
+        name: d.name,
+        start: d.shiftStart,
+        end: d.shiftEnd,
+        remaining: Math.max(
+          0,
+          d.capacity - (counts.find((c) => String(c._id) === d.id)?.n || 0),
+        ),
+      })),
+  });
+};
 exports.bookAppointment = async (req, res) => {
+  const walk = req.user.role === "receptionist";
+  const { doctor, name, notify } = req.body || {};
+  const date = walk ? now().date : req.body?.date;
+  checkDate(date);
+  if (!mongoose.isObjectIdOrHexString(doctor)) fail(400, "Choose a doctor.");
+  if (
+    walk &&
+    (typeof name !== "string" || name.trim().length < 2 || name.length > 100)
+  )
+    fail(400, "Enter the visitor’s full name.");
+  const last = await Appointment.findOne({ date })
+    .sort("-queueNumber")
+    .select("queueNumber");
   try {
-    const { date } = req.body;
-
-    if (!date) {
-      return res.status(400).json({ message: "Date is required" });
-    }
-
-    // Validate date format
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return res.status(400).json({ message: "Date must be in YYYY-MM-DD format" });
-    }
-
-    // Check for duplicate booking (same patient, same date)
-    const existing = await Appointment.findOne({
-      patient: req.user._id,
-      date,
-      status: { $nin: ["cancelled", "completed"] },
-    });
-
-    if (existing) {
-      return res.status(400).json({ message: "You already have an active appointment for this date" });
-    }
-
-    // Get queue number atomically
-    const count = await Appointment.countDocuments({
-      date,
-      status: { $ne: "cancelled" },
-    });
-
-    const appointment = await Appointment.create({
-      patient: req.user._id,
-      date,
-      queueNumber: count + 1,
-    });
-
-    res.status(201).json({
-      message: "Appointment booked successfully",
-      appointment,
-    });
-  } catch (error) {
-    console.error("Book appointment error:", error.name);
-    res.status(500).json({ message: "Failed to book appointment" });
-  }
-};
-
-// Get logged-in user's appointments
-exports.getMyAppointments = async (req, res) => {
-  try {
-    const appointments = await Appointment.find({
-      patient: req.user._id,
-    })
-      .populate("doctor", "name email")
-      .sort("-createdAt");
-
-    res.json(appointments);
-  } catch (error) {
-    console.error("Get appointments error:", error.name);
-    res.status(500).json({ message: "Failed to load appointments" });
-  }
-};
-
-// Cancel an appointment (soft delete — sets status to cancelled)
-exports.cancelAppointment = async (req, res) => {
-  try {
-    const appointment = await Appointment.findById(req.params.id);
-
-    if (!appointment) {
-      return res.status(404).json({ message: "Appointment not found" });
-    }
-
-    // Ownership check
-    if (appointment.patient.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: "Not authorized to cancel this appointment" });
-    }
-
-    if (appointment.status !== "waiting") {
-      return res.status(400).json({ message: "Only waiting appointments can be cancelled" });
-    }
-
-    const { date, queueNumber } = appointment;
-
-    // Soft delete
-    appointment.status = "cancelled";
-    await appointment.save();
-
-    // Atomically shift queue numbers for remaining appointments
-    await Appointment.updateMany(
-      {
-        date,
-        queueNumber: { $gt: queueNumber },
-        status: { $nin: ["cancelled", "completed"] },
-      },
-      { $inc: { queueNumber: -1 } }
+    await Counter.updateOne(
+      { _id: date },
+      { $max: { value: last?.queueNumber || 0 } },
+      { upsert: true },
     );
-
-    res.json({ message: "Appointment cancelled successfully" });
-  } catch (error) {
-    console.error("Cancel appointment error:", error.name);
-    res.status(500).json({ message: "Failed to cancel appointment" });
+  } catch (err) {
+    if (err.code !== 11000) throw err;
   }
+  // The counter write serializes bookings for this day across instances.
+  const appointment = await mongoose.connection.transaction(async (session) => {
+    const ticket = await Counter.findByIdAndUpdate(
+      date,
+      { $inc: { value: 1 } },
+      { returnDocument: "after", session },
+    );
+    const doc = await User.findOne({ _id: doctor, ...active }).session(session);
+    if (!doc || !available(doc, date))
+      fail(409, "Doctor unavailable on this date.");
+    if (
+      !walk &&
+      (await Appointment.exists({
+        patient: req.user._id,
+        date,
+        status: live,
+      }).session(session))
+    )
+      fail(409, "You already have an active booking that day.");
+    if (
+      (await Appointment.countDocuments({
+        doctor,
+        date,
+        status: { $ne: "cancelled" },
+      }).session(session)) >= doc.capacity
+    )
+      fail(409, "No places left for this doctor.");
+    const record = new Appointment({
+      date,
+      doctor,
+      queueNumber: ticket.value,
+      ...(walk
+        ? { walkIn: name.trim() }
+        : { patient: req.user._id, notify: notify === true && mailReady() }),
+    });
+    return record.save({ session });
+  });
+  bus.emit("change");
+  if (appointment.notify)
+    deliver(appointment, "confirmation").catch(() =>
+      console.warn("Confirmation pending"),
+    );
+  await audit(
+    walk ? "Walk-in added" : "Visit booked",
+    req.user.role,
+    appointment.id,
+  );
+  res.status(201).json({ appointment });
+};
+exports.getMyAppointments = async (req, res) => {
+  const visits = await Appointment.find({ patient: req.user._id })
+    .populate("doctor", "name shiftStart shiftEnd")
+    .sort("-createdAt")
+    .lean();
+  const waiting = await Appointment.find({
+    status: "waiting",
+    date: {
+      $in: visits.filter((v) => v.status === "waiting").map((v) => v.date),
+    },
+  })
+    .select("doctor date")
+    .sort(order)
+    .lean();
+  const counts = new Map(),
+    ahead = new Map();
+  for (const a of waiting) {
+    const k = a.date + ":" + a.doctor;
+    const n = counts.get(k) || 0;
+    ahead.set(String(a._id), n);
+    counts.set(k, n + 1);
+  }
+  res.json(visits.map((v) => ({ ...v, ahead: ahead.get(String(v._id)) })));
+};
+exports.change = async (req, res, where, update, action) => {
+  const visit = await Appointment.findOneAndUpdate(
+    { _id: req.params.id, ...where },
+    { $set: update },
+    { returnDocument: "after", runValidators: true },
+  );
+  if (!visit)
+    fail(409, "Visit unavailable or already updated. Refresh the queue.");
+  bus.emit("change");
+  await audit(action, req.user.role + ":" + req.user.id, visit.id);
+  res.json({ message: action });
+};
+exports.cancelAppointment = (req, res) =>
+  exports.change(
+    req,
+    res,
+    { patient: req.user._id, status: "waiting", paymentStatus: "pending" },
+    { status: "cancelled" },
+    "Booking cancelled",
+  );
+exports.getPublicQueue = async (req, res) => {
+  const date = now().date;
+  if (req.params.date !== date) fail(400, "Only today's queue is public.");
+  const rows = await Appointment.find({ date, status: live })
+    .sort(order)
+    .select("queueNumber status -_id")
+    .lean();
+  res.json(rows);
+};
+exports.queue = async (req, res) => {
+  const date = req.params.date;
+  if (!valid(date)) fail(400, "Invalid date.");
+  const visits = await Appointment.find({
+    date,
+    status: { $ne: "cancelled" },
+    ...(req.user.role === "doctor" ? { doctor: req.user._id } : {}),
+  })
+    .populate("patient doctor", "name")
+    .sort(order);
+  res.json(visits);
+};
+exports.receipt = async (req, res) => {
+  const a = await Appointment.findOne({
+    _id: req.params.id,
+    paymentStatus: "paid",
+    ...(req.user.role === "patient" ? { patient: req.user._id } : {}),
+  }).populate("doctor", "name");
+  if (!a) fail(404, "Receipt unavailable.");
+  res
+    .attachment("ClinicQ-" + a.id + ".txt")
+    .type("text/plain")
+    .send(
+      [
+        "ClinicQ | Fee receipt",
+        "Receipt " + a.id,
+        "Visit " + a.date,
+        "Ticket #" + a.queueNumber,
+        "Doctor " + (a.doctor?.name || "Clinic"),
+        "Paid INR " + ((a.feePaise ?? a.feesAmount * 100) / 100).toFixed(2),
+        "Recorded " + (a.paidAt || a.updatedAt).toISOString(),
+        "Manual payment recorded at reception",
+      ].join("\n"),
+    );
 };
 
-// Public queue for TV display (no auth required)
-exports.getPublicQueue = async (req, res) => {
-  try {
-    const { date } = req.params;
-
-    const appointments = await Appointment.find({
-      date,
-      status: { $in: ["waiting", "in-progress"] },
-    })
-      .populate("patient", "name")
-      .sort({ isEmergency: -1, queueNumber: 1 });
-
-    // Only return minimal info for privacy
-    const queue = appointments.map((a) => ({
-      _id: a._id,
-      queueNumber: a.queueNumber,
-      patientName: a.patient?.name?.split(" ")[0] || "Patient", // First name only
-      status: a.status,
-      isEmergency: a.isEmergency,
-    }));
-
-    res.json(queue);
-  } catch (error) {
-    console.error("Public queue error:", error.name);
-    res.status(500).json({ message: "Failed to load queue" });
-  }
+exports.assign = async (req, res) => {
+  const date = now().date,
+    doctor = req.body?.doctor;
+  if (!mongoose.isObjectIdOrHexString(doctor)) fail(400, "Choose a doctor.");
+  const last = await Appointment.findOne({ date })
+    .sort("-queueNumber")
+    .select("queueNumber");
+  await Counter.updateOne(
+    { _id: date },
+    { $max: { value: last?.queueNumber || 0 } },
+    { upsert: true },
+  );
+  await mongoose.connection.transaction(async (session) => {
+    await Counter.updateOne(
+      { _id: date },
+      { $inc: { assignmentRevision: 1 } },
+      { session },
+    );
+    const provider = await User.findOne({ _id: doctor, ...active }).session(
+      session,
+    );
+    if (
+      !provider ||
+      !available(provider, date) ||
+      (await Appointment.countDocuments({
+        doctor,
+        date,
+        status: { $ne: "cancelled" },
+      }).session(session)) >= provider.capacity
+    )
+      fail(409, "Doctor unavailable or full.");
+    const result = await Appointment.updateOne(
+      { _id: req.params.id, date, doctor: null, status: live },
+      { $set: { doctor } },
+      { session },
+    );
+    if (!result.modifiedCount)
+      fail(409, "Visit is already assigned or unavailable.");
+  });
+  bus.emit("change");
+  await audit("Visit assigned", "receptionist", req.params.id);
+  res.sendStatus(204);
 };

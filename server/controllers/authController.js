@@ -5,29 +5,47 @@ const jwt = require("jsonwebtoken");
 // Register a new user
 exports.register = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role } = req.body || {};
+    if (role !== undefined && role !== "patient") {
+      return res
+        .status(403)
+        .json({ message: "Only patients can register publicly" });
+    }
 
-    if (!name || !email || !password) {
+    if (
+      ![name, email, password].every(
+        (x) => typeof x === "string" && x.trim(),
+      ) ||
+      name.trim().length < 2 ||
+      name.length > 100 ||
+      email.length > 254 ||
+      !/^\S+@\S+\.\S+$/.test(email) ||
+      Buffer.byteLength(password) > 72
+    ) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
     if (password.length < 6) {
-      return res.status(400).json({ message: "Password must be at least 6 characters" });
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 6 characters" });
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const existingUser = await User.findOne({
+      email: email.trim().toLowerCase(),
+    });
     if (existingUser) {
       return res.status(400).json({ message: "Email already registered" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    const user = await User.create({
+    await User.create({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: email.trim().toLowerCase(),
       password: hashedPassword,
-      role: role || "patient",
+      role: "patient",
     });
 
     res.status(201).json({ message: "User registered successfully" });
@@ -42,12 +60,19 @@ exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email ||
+      !password
+    ) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
     // Explicitly select password since it has select: false
-    const user = await User.findOne({ email: email.toLowerCase() }).select("+password");
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+    }).select("+password");
     if (!user) {
       return res.status(400).json({ message: "Invalid credentials" });
     }
@@ -57,16 +82,31 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: "Invalid credentials" });
     }
 
+    if (user.role !== "patient" && user.staffStatus !== "active") {
+      return res
+        .status(403)
+        .json({
+          message: "Staff access is inactive. Contact the clinic owner.",
+        });
+    }
+
     // Include role in JWT payload
     const token = jwt.sign(
-      { id: user._id, role: user.role },
+      { id: user._id, role: user.role, version: user.sessionVersion },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" }
+      { expiresIn: "1h" },
     );
 
+    res.cookie("clinic_session", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 3600000,
+      path: "/api",
+    });
+    await require("../services/clinic").audit("Signed in", user.role, user.id);
     res.json({
       message: "Login successful",
-      token,
       user: {
         id: user._id,
         name: user.name,

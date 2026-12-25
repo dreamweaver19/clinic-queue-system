@@ -22,13 +22,19 @@ const userSchema = new mongoose.Schema(
       minlength: [6, "Password must be at least 6 characters"],
       select: false,
     },
+    days: { type: [Number], default: [0, 1, 2, 3, 4, 5, 6] },
+    shiftStart: { type: String, default: "00:00" },
+    shiftEnd: { type: String, default: "23:59" },
+    capacity: { type: Number, default: 30 },
+    staffStatus: { type: String, enum: ["active", "disabled"] },
+    sessionVersion: { type: Number, default: 0 },
     role: {
       type: String,
       enum: ["patient", "doctor", "receptionist"],
       default: "patient",
     },
   },
-  { timestamps: true }
+  { timestamps: true, optimisticConcurrency: true },
 );
 
 module.exports = mongoose.model("User", userSchema);

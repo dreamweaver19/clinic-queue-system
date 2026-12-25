@@ -1,0 +1,31 @@
+name: ClinicQ verification
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: clinic-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      MONGOMS_VERSION: 8.0.16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix server
+      - run: npm ci --prefix client --legacy-peer-deps
+      - run: npm ci --prefix qa --ignore-scripts
+      - run: npm audit --prefix client && npm audit --prefix server && npm audit --prefix qa
+      - run: npm test --prefix server
+      - run: npm run build --prefix client
+      - run: node qa/node_modules/playwright/cli.js install --with-deps chromium
+      - run: node qa/run.cjs
+      - run: docker build -t clinicq:test .

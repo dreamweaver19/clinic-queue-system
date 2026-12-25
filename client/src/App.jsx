@@ -4,6 +4,7 @@ import { ToastProvider } from "./context/ToastContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 
+import Admin from "./pages/Admin";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import PatientDashboard from "./pages/PatientDashboard";
@@ -19,6 +20,7 @@ function App() {
           <Routes>
             {/* Auth pages */}
             <Route path="/" element={<Login />} />
+            <Route path="/admin" element={<Admin />} />
             <Route path="/register" element={<Register />} />
 
             {/* Protected dashboard pages with shared layout */}

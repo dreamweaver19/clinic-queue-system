@@ -1,19 +1,15 @@
-const express = require("express");
-const router = express.Router();
+const router = require("express").Router();
 const protect = require("../middleware/authMiddleware");
-const {
-  bookAppointment,
-  getMyAppointments,
-  cancelAppointment,
-  getPublicQueue,
-} = require("../controllers/appointmentController");
-
-// Public route — no auth needed (for TV queue display)
-router.get("/queue/public/:date", getPublicQueue);
-
-// Protected routes
-router.post("/book", protect, bookAppointment);
-router.get("/my", protect, getMyAppointments);
-router.delete("/cancel/:id", protect, cancelAppointment);
-
+const role = require("../middleware/roleMiddleware");
+const c = require("../controllers/appointmentController");
+router.get("/queue/public/:date", c.getPublicQueue);
+router.use(protect, role("patient", "receptionist"));
+router.get("/options", c.options);
+router.get("/receipt/:id", c.receipt);
+router.put("/assign/:id", role("receptionist"), c.assign);
+router.post("/walk-in", role("receptionist"), c.bookAppointment);
+router.use(role("patient"));
+router.post("/book", c.bookAppointment);
+router.get("/my", c.getMyAppointments);
+router.delete("/cancel/:id", c.cancelAppointment);
 module.exports = router;

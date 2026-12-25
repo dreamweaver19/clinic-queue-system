@@ -1,0 +1,136 @@
+dialog.modal-content {
+  margin: auto;
+  border: 0;
+  color: var(--text-primary);
+  width: min(94vw, 480px);
+  max-height: 90vh;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #0f172a88;
+}
+.visible-label {
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: -12px;
+  font-size: 14px;
+}
+.visit-form {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.visit-form input:not([type="checkbox"]),
+.visit-form select {
+  display: block;
+  padding: 12px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-primary);
+  color: inherit;
+  margin-top: 6px;
+  font: inherit;
+}
+.visit-form label {
+  min-width: 0;
+  font-weight: 600;
+}
+.visit-form [role="alert"] {
+  color: #b91c1c;
+}
+.live-info {
+  font-size: 14px;
+  margin: 14px 0;
+  color: var(--text-secondary);
+}
+.qd-page .live-info {
+  color: #cbd5e1;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.metrics div {
+  padding: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  font-size: 14px;
+}
+.metrics b {
+  display: block;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.week {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 0;
+}
+.owner-history {
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.owner-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.owner-history details p {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.card-actions {
+  flex-wrap: wrap;
+}
+.qd-now-number {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .metrics b {
+    font-size: 19px;
+  }
+  .qd-page {
+    padding: 16px;
+  }
+  .qd-header,
+  .qd-main {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .qd-now-number {
+    font-size: 3rem;
+  }
+  .qd-upcoming-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .qd-now,
+  .qd-next {
+    padding: 20px;
+    min-width: 0;
+  }
+  .auth-page {
+    overflow: auto;
+  }
+  .owner-box {
+    min-width: 0;
+    grid-template-columns: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

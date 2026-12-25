@@ -1,6 +1,14 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { FiHome, FiCalendar, FiUsers, FiDollarSign, FiMonitor, FiLogOut, FiActivity } from "react-icons/fi";
+import {
+  FiHome,
+  FiCalendar,
+  FiUsers,
+  FiDollarSign,
+  FiMonitor,
+  FiLogOut,
+  FiActivity,
+} from "react-icons/fi";
 import "../styles/sidebar.css";
 
 function Sidebar({ isOpen, onClose }) {
@@ -10,18 +18,11 @@ function Sidebar({ isOpen, onClose }) {
 
   const handleLogout = () => {
     logout();
-    navigate("/");
   };
 
   const navItems = {
-    patient: [
-      { to: "/dashboard", icon: <FiHome />, label: "Dashboard" },
-      { to: "/appointments", icon: <FiCalendar />, label: "Appointments" },
-    ],
-    doctor: [
-      { to: "/doctor", icon: <FiHome />, label: "Dashboard" },
-      { to: "/queue", icon: <FiUsers />, label: "Patient Queue" },
-    ],
+    patient: [{ to: "/dashboard", icon: <FiHome />, label: "Dashboard" }],
+    doctor: [{ to: "/doctor", icon: <FiHome />, label: "Dashboard" }],
     receptionist: [
       { to: "/reception", icon: <FiDollarSign />, label: "Dashboard" },
     ],
@@ -49,7 +50,9 @@ function Sidebar({ isOpen, onClose }) {
             <NavLink
               key={item.to}
               to={item.to}
-              className={({ isActive }) => `sidebar-link ${isActive ? "sidebar-link-active" : ""}`}
+              className={({ isActive }) =>
+                `sidebar-link ${isActive ? "sidebar-link-active" : ""}`
+              }
               onClick={onClose}
             >
               <span className="sidebar-link-icon">{item.icon}</span>
@@ -57,15 +60,28 @@ function Sidebar({ isOpen, onClose }) {
             </NavLink>
           ))}
 
-          <NavLink to="/display" className={({ isActive }) => `sidebar-link ${isActive ? "sidebar-link-active" : ""}`} onClick={onClose}>
-            <span className="sidebar-link-icon"><FiMonitor /></span>
+          <NavLink
+            to="/display"
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? "sidebar-link-active" : ""}`
+            }
+            onClick={onClose}
+          >
+            <span className="sidebar-link-icon">
+              <FiMonitor />
+            </span>
             <span className="sidebar-link-text">Queue Display</span>
           </NavLink>
         </nav>
 
         <div className="sidebar-footer">
-          <button className="sidebar-link sidebar-logout" onClick={handleLogout}>
-            <span className="sidebar-link-icon"><FiLogOut /></span>
+          <button
+            className="sidebar-link sidebar-logout"
+            onClick={handleLogout}
+          >
+            <span className="sidebar-link-icon">
+              <FiLogOut />
+            </span>
             <span className="sidebar-link-text">Logout</span>
           </button>
         </div>
