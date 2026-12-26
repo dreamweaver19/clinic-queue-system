@@ -110,3 +110,44 @@ module.exports = async ({ root, key, password, doc, desk }) => {
     await browser.close();
   }
 };
+
+module.exports.demo = async (root) => {
+  const browser = await chromium.launch(
+    process.platform === "win32" ? { channel: "chrome" } : {},
+  );
+  try {
+    for (const [label, path] of [
+      ["Patient", "/dashboard"],
+      ["Doctor", "/doctor"],
+      ["Receptionist", "/reception"],
+    ]) {
+      const page = await browser.newPage({
+        viewport: { width: 360, height: 800 },
+        reducedMotion: "reduce",
+      });
+      page.setDefaultTimeout(10000);
+      await page.goto(root);
+      await page.getByRole("button", { name: label, exact: true }).waitFor();
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= 360),
+      );
+      if (label === "Patient")
+        await page.screenshot({
+          path: "qa/artifacts/demo-login.png",
+          animations: "disabled",
+        });
+      await page.getByRole("button", { name: label, exact: true }).click();
+      await page.waitForURL(root + path);
+      await page.getByText("Recruiter demo", { exact: true }).waitFor();
+      const profile = await (
+        await page.request.get(root + "/api/users/profile")
+      ).json();
+      assert.equal(profile.user.role, label.toLowerCase());
+      assert.equal(profile.user.demo, true);
+      await page.close();
+      console.log("PASS one-click", label);
+    }
+  } finally {
+    await browser.close();
+  }
+};

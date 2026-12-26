@@ -1,6 +1,13 @@
 const dist = require("swagger-ui-dist");
 const routes = [
   [
+    "post",
+    "/api/auth/demo",
+    "Public",
+    "Sign in to a shared practice account (patient, doctor or receptionist)",
+    "role",
+  ],
+  [
     "get",
     "/api/appointments/queue/demo/{date}",
     "Demo",

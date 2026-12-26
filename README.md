@@ -4,6 +4,16 @@ A single-clinic queue system built with React, Vite, Express and MongoDB. Patien
 
 [App](https://dreamweaver19-clinic-queue.onrender.com/) · [Waiting room](https://dreamweaver19-clinic-queue.onrender.com/display) · [Swagger UI](https://dreamweaver19-clinic-queue.onrender.com/docs) · [OpenAPI](https://dreamweaver19-clinic-queue.onrender.com/openapi.json)
 
+## Try the live demo
+
+[Open ClinicQ](https://dreamweaver19-clinic-queue.onrender.com/) and choose a role under **Try a demo**. No registration or password is needed. Use fictional details only. Demo visitors share a practice queue separate from regular clinic visits.
+
+1. **Patient** — Book today with Dr Aditi Sharma and note the ticket number.
+2. **Receptionist** — Find that ticket and record a simulated fee. You can also add a walk-in or prioritize an urgent visit.
+3. **Doctor** — Start the paid consultation, open Queue Display to see the current ticket, then complete the visit.
+
+Sign out between roles, or use separate browser profiles to watch live updates. If the shared patient already has an active ticket, continue with that ticket or add a walk-in at reception. Demo logins never grant owner access.
+
 ## Architecture
 
 ```mermaid

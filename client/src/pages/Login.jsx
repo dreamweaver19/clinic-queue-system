@@ -1,18 +1,25 @@
 import { useState } from "react";
-import { Link, useNavigate, Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import API from "../api/api";
-import { FiMail, FiLock, FiActivity } from "react-icons/fi";
+import {
+  FiMail,
+  FiLock,
+  FiActivity,
+  FiUser,
+  FiHeart,
+  FiClipboard,
+} from "react-icons/fi";
 import "../styles/auth.css";
 
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState("");
   const { login, isAuthenticated, user } = useAuth();
   const { showToast } = useToast();
-  const navigate = useNavigate();
+  const loading = Boolean(pending);
 
   if (isAuthenticated) {
     const redirectMap = {
@@ -23,25 +30,24 @@ function Login() {
     return <Navigate to={redirectMap[user?.role] || "/dashboard"} replace />;
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!email || !password) {
+  const signIn = async (demoRole) => {
+    if (loading) return;
+    if (!demoRole && (!email || !password)) {
       showToast("Please fill in all fields", "warning");
       return;
     }
 
-    setLoading(true);
+    setPending(demoRole || "regular");
     try {
-      const res = await API.post("/auth/login", { email, password });
+      const res = demoRole
+        ? await API.post("/auth/demo", { role: demoRole })
+        : await API.post("/auth/login", { email, password });
       login(res.data.user);
-      showToast("Welcome back!", "success");
-      const role = res.data.user.role;
-      const redirectMap = { doctor: "/doctor", receptionist: "/reception" };
-      navigate(redirectMap[role] || "/dashboard");
+      showToast(demoRole ? "Demo ready" : "Welcome back!", "success");
     } catch (error) {
       showToast(error.response?.data?.message || "Login failed", "error");
     } finally {
-      setLoading(false);
+      setPending("");
     }
   };
 
@@ -53,14 +59,49 @@ function Login() {
         <div className="auth-shape auth-shape-3" />
       </div>
 
-      <div className="auth-card">
+      <div className="auth-card login-card">
         <div className="auth-logo">
           <FiActivity size={28} />
         </div>
-        <h1 className="auth-title">Welcome Back</h1>
-        <p className="auth-subtitle">Sign in to ClinicQ Dashboard</p>
+        <h1 className="auth-title">Welcome to ClinicQ</h1>
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <section className="demo-login" aria-labelledby="demo-heading">
+          <h2 id="demo-heading">Try a demo</h2>
+          <div className="demo-roles">
+            {[
+              ["Patient", FiUser],
+              ["Doctor", FiHeart],
+              ["Receptionist", FiClipboard],
+            ].map(([label, Icon]) => {
+              const role = label.toLowerCase();
+              return (
+                <button
+                  type="button"
+                  key={role}
+                  disabled={loading}
+                  aria-busy={pending === role}
+                  onClick={() => signIn(role)}
+                >
+                  <Icon aria-hidden="true" size={20} />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <p aria-live="polite">
+            {pending && pending !== "regular"
+              ? "Opening " + pending + " demo…"
+              : "Shared practice queue · Use fictional details only"}
+          </p>
+        </section>
+        <div className="login-divider">or sign in with email</div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            signIn();
+          }}
+          className="auth-form"
+        >
           <label className="visible-label" htmlFor="email">
             Email address
           </label>
@@ -94,7 +135,11 @@ function Login() {
           </div>
 
           <button type="submit" className="auth-btn" disabled={loading}>
-            {loading ? <span className="auth-spinner" /> : "Sign In"}
+            {pending === "regular" ? (
+              <span className="auth-spinner" />
+            ) : (
+              "Sign In"
+            )}
           </button>
         </form>
 

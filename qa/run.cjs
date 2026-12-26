@@ -282,9 +282,20 @@ async function run() {
         )
       ).data;
     const sample = await makeDemo("doctor", "doctor@clinicq.example");
-    await makeDemo("receptionist", "desk@clinicq.example");
+    await makeDemo("receptionist", "reception@clinicq.example");
     await makeDemo("patient", "patient@clinicq.example");
-    const demoDesk = await login("desk@clinicq.example"),
+    assert.equal(
+      (await request("POST", "/auth/demo", { role: "owner" })).code,
+      400,
+    );
+    await User.updateOne({ _id: sample._id }, { staffStatus: "disabled" });
+    assert.equal(
+      (await request("POST", "/auth/demo", { role: "doctor" })).code,
+      403,
+    );
+    await User.updateOne({ _id: sample._id }, { staffStatus: "active" });
+    if (!process.env.SKIP_UI) await require("./screens.cjs").demo(root);
+    const demoDesk = await login("reception@clinicq.example"),
       demoPatient = await login("patient@clinicq.example"),
       demoDoctor = await login("doctor@clinicq.example");
     const providers = async (cookie) =>

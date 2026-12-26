@@ -84,42 +84,64 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: "Invalid credentials" });
     }
 
-    if (user.role !== "patient" && user.staffStatus !== "active") {
-      return res.status(403).json({
-        message: "Staff access is inactive. Contact the clinic owner.",
-      });
-    }
-
-    // Include role in JWT payload
-    const token = jwt.sign(
-      { id: user._id, role: user.role, version: user.sessionVersion },
-      process.env.JWT_SECRET,
-      { expiresIn: "1h" },
-    );
-
-    res.cookie("clinic_session", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 3600000,
-      path: "/api",
-    });
-    await require("../services/clinic").audit("Signed in", user.role, user.id);
-    res.json({
-      message: "Login successful",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        demo: user.demo,
-        days: user.days,
-        shiftStart: user.shiftStart,
-        shiftEnd: user.shiftEnd,
-        role: user.role,
-      },
-    });
+    return await startSession(user, res);
   } catch (error) {
     console.error("Login error:", error.name);
     res.status(500).json({ message: "Server error during login" });
   }
+};
+
+async function startSession(user, res) {
+  if (user.role !== "patient" && user.staffStatus !== "active") {
+    return res.status(403).json({
+      message: "Staff access is inactive. Contact the clinic owner.",
+    });
+  }
+
+  // Include role in JWT payload
+  const token = jwt.sign(
+    { id: user._id, role: user.role, version: user.sessionVersion },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" },
+  );
+
+  res.cookie("clinic_session", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 3600000,
+    path: "/api",
+  });
+  await require("../services/clinic").audit("Signed in", user.role, user.id);
+  res.json({
+    message: "Login successful",
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      demo: user.demo,
+      days: user.days,
+      shiftStart: user.shiftStart,
+      shiftEnd: user.shiftEnd,
+      role: user.role,
+    },
+  });
+}
+
+// Only these pre-provisioned practice accounts support passwordless access.
+const demos = new Map([
+  ["patient", "patient@clinicq.example"],
+  ["doctor", "doctor@clinicq.example"],
+  ["receptionist", "reception@clinicq.example"],
+]);
+exports.demo = async (req, res) => {
+  const role = req.body?.role;
+  const email = demos.get(role);
+  if (!email) return res.status(400).json({ message: "Choose a demo role." });
+  const user = await User.findOne({ email, role, demo: true });
+  if (!user)
+    return res
+      .status(404)
+      .json({ message: "This demo account is unavailable." });
+  return startSession(user, res);
 };

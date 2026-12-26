@@ -154,3 +154,18 @@
 @media (max-width: 480px) {
   .auth-card { padding: var(--space-6); border-radius: var(--radius-xl); }
 }
+
+.login-card { max-width: 462px; padding: 28px 32px; background: rgba(255,255,255,.96); }
+.login-card .auth-logo { margin-bottom: 8px; width: 46px; height: 46px; }
+.login-card .auth-footer { margin-top: 13px; }
+.login-card .auth-input, .login-card .auth-btn { padding-block: 13px; }
+.demo-login { text-align: center; margin-top: 18px; }
+.demo-login h2 { font-size: 16px; color: #312e81; margin-bottom: 10px; }
+.demo-login p { font-size: 13px; color: #475569; margin-top: 9px; }
+.demo-roles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.demo-roles button { display: grid; justify-items: center; gap: 6px; padding: 12px 0; color: #3730a3; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px; font: 600 14px var(--font-family); cursor: pointer; }
+.demo-roles button:hover:not(:disabled), .demo-roles button[aria-busy=true] { background: #4338ca; color: white; border-color: #4338ca; }
+.demo-roles button:disabled { cursor: wait; }
+.login-divider { display:flex; align-items:center; gap:12px; margin: 18px 0 14px; color:#475569; font-size:13px; }
+.login-divider::before,.login-divider::after { content:""; flex:1; height:1px; background:#cbd5e1; }
+@media(max-width:440px){.login-card { padding:22px 15px; }.demo-roles {gap:5px; grid-template-columns:1fr 1fr 1.25fr}.demo-roles button{font-size:12px}.demo-login p{font-size:12px}}
