@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 :root {
-  /* Primary Colors - Deep Indigo/Violet */
+  /* Primary */
   --primary-50: #EEF2FF;
   --primary-100: #E0E7FF;
   --primary-200: #C7D2FE;
@@ -13,7 +13,7 @@
   --primary-800: #3730A3;
   --primary-900: #312E81;
 
-  /* Accent Colors - Teal */
+  /* Accent */
   --accent-400: #2DD4BF;
   --accent-500: #14B8A6;
   --accent-600: #0D9488;

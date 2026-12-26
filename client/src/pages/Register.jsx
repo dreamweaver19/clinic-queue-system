@@ -27,7 +27,7 @@ function Register() {
     setLoading(true);
     try {
       await API.post("/auth/register", { name, email, password });
-      showToast("Account created successfully!", "success");
+      showToast("Account created. You can sign in now.", "success");
       navigate("/");
     } catch (error) {
       showToast(
@@ -52,7 +52,7 @@ function Register() {
           <FiActivity size={28} />
         </div>
         <h1 className="auth-title">Create Account</h1>
-        <p className="auth-subtitle">Patient registration only</p>
+        <p className="auth-subtitle">Create a patient account to book a visit.</p>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="visible-label" htmlFor="text">

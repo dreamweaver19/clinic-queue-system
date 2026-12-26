@@ -4,7 +4,7 @@ const protect = require("../middleware/authMiddleware");
 
 router.get("/profile", protect, (req, res) => {
   res.json({
-    message: "Protected route accessed",
+    message: "Profile loaded",
     user: {
       id: req.user.id,
       name: req.user.name,

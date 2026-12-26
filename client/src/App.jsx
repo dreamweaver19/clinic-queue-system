@@ -18,12 +18,10 @@ function App() {
       <ToastProvider>
         <BrowserRouter>
           <Routes>
-            {/* Auth pages */}
             <Route path="/" element={<Login />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/register" element={<Register />} />
 
-            {/* Protected dashboard pages with shared layout */}
             <Route element={
               <ProtectedRoute allowedRoles={["patient", "doctor", "receptionist"]}>
                 <Layout />
@@ -46,10 +44,8 @@ function App() {
               } />
             </Route>
 
-            {/* Public queue display — no auth */}
             <Route path="/display" element={<QueueDisplay />} />
 
-            {/* Catch all */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

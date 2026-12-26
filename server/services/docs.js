@@ -32,7 +32,7 @@ const routes = [
     "post",
     "/api/auth/register",
     "Public",
-    "Create a patient",
+    "Register a patient",
     "name email password",
   ],
   [
@@ -108,7 +108,7 @@ const routes = [
     "put",
     "/api/doctor/start/{id}",
     "Doctor",
-    "Start one paid consultation during shift",
+    "Start a paid visit during your shift",
   ],
   [
     "put",
@@ -144,7 +144,7 @@ const routes = [
     "put",
     "/api/admin/staff/{id}",
     "Owner",
-    "Edit and revoke previous sessions",
+    "Update a staff account and revoke previous sessions",
     "name email role password? status days? capacity? shiftStart? shiftEnd?",
   ],
 ];
@@ -154,7 +154,7 @@ const spec = {
     title: "ClinicQ API",
     version: "2.0.0",
     description:
-      "Read-only documentation. Send X-ClinicQ header with value 1 on writes. Dates use YYYY-MM-DD in Asia/Kolkata. Roles are doctor or receptionist. Access is active or disabled.",
+      "Use YYYY-MM-DD for dates. The clinic runs on India Standard Time. Include the X-ClinicQ header with a value of 1 when changing data.",
   },
   components: {
     securitySchemes: {

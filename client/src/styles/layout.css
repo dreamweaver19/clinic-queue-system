@@ -11,7 +11,6 @@
 
 .layout-main.sidebar-collapsed { margin-left: 0; }
 
-/* Topbar */
 .topbar {
   height: var(--topbar-height);
   background: var(--bg-secondary);
@@ -87,7 +86,6 @@
 .topbar-user-name { font-size: var(--font-sm); font-weight: 600; color: var(--text-primary); line-height: 1.2; }
 .topbar-user-role { font-size: var(--font-xs); color: var(--text-tertiary); text-transform: capitalize; line-height: 1.2; }
 
-/* Content */
 .layout-content {
   flex: 1;
   padding: var(--space-8);
@@ -95,7 +93,6 @@
   width: 100%;
 }
 
-/* Responsive */
 @media (max-width: 768px) {
   .layout-main { margin-left: 0; }
   .topbar-menu-btn { display: flex; }

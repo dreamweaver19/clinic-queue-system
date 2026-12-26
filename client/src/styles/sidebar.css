@@ -20,7 +20,6 @@
   z-index: 45;
 }
 
-/* Header */
 .sidebar-header {
   display: flex;
   align-items: center;
@@ -56,7 +55,6 @@
   line-height: 1.2;
 }
 
-/* Navigation */
 .sidebar-nav {
   flex: 1;
   padding: var(--space-4) var(--space-3);
@@ -109,7 +107,6 @@
   flex-shrink: 0;
 }
 
-/* Footer */
 .sidebar-footer {
   padding: var(--space-3);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -117,7 +114,6 @@
 
 .sidebar-logout:hover { color: var(--danger-500) !important; }
 
-/* Responsive */
 @media (max-width: 768px) {
   .sidebar { transform: translateX(-100%); }
   .sidebar-open { transform: translateX(0); }

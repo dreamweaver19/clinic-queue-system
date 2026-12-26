@@ -1,66 +1,69 @@
 # ClinicQ
 
-A single-clinic queue system built with React, Vite, Express and MongoDB. Patients choose a doctor, reception records manual payments, and doctors see only their assigned queue. The public board shows ticket numbers without identities or urgency flags. Use synthetic data only.
+[Try the demo](https://dreamweaver19-clinic-queue.onrender.com/) · [API docs](https://dreamweaver19-clinic-queue.onrender.com/docs) · [OpenAPI spec](https://dreamweaver19-clinic-queue.onrender.com/openapi.json)
 
-[App](https://dreamweaver19-clinic-queue.onrender.com/) · [Waiting room](https://dreamweaver19-clinic-queue.onrender.com/display) · [Swagger UI](https://dreamweaver19-clinic-queue.onrender.com/docs) · [OpenAPI](https://dreamweaver19-clinic-queue.onrender.com/openapi.json)
+ClinicQ handles appointments and walk-ins for a single clinic. Each doctor has a queue. Reception can see all of them, record fees and flag urgent visits. The [waiting room display](https://dreamweaver19-clinic-queue.onrender.com/display) shows ticket numbers without patient names.
 
-## Try the live demo
+## Try a visit from start to finish
 
-[Open ClinicQ](https://dreamweaver19-clinic-queue.onrender.com/) and choose a role under **Try a demo**. No registration or password is needed. Use fictional details only. Demo visitors share a practice queue separate from regular clinic visits.
+Choose a role under **Try a demo**. No password is needed. Everyone using the demo shares a separate practice queue, so please use fictional details.
 
-1. **Patient** — Book today with Dr Aditi Sharma and note the ticket number.
-2. **Receptionist** — Find that ticket and record a simulated fee. You can also add a walk-in or prioritize an urgent visit.
-3. **Doctor** — Start the paid consultation, open Queue Display to see the current ticket, then complete the visit.
+1. Choose **Patient** and book a visit with Dr Aditi Sharma for today. Note the ticket number.
+2. Sign out and choose **Receptionist**. Find the ticket and record a fee. This just marks the visit as paid. No money changes hands.
+3. Sign out and choose **Doctor**. Start the consultation, open **Queue Display** to see the ticket being served, then mark the consultation complete.
 
-Sign out between roles, or use separate browser profiles to watch live updates. If the shared patient already has an active ticket, continue with that ticket or add a walk-in at reception. Demo logins never grant owner access.
+If another visitor has already booked today's demo appointment, continue with that ticket or add a walk-in at reception. To watch several dashboards update together, open them in separate browser profiles.
 
-## Architecture
+## Why ticket numbers stay fixed
+
+Say you hold ticket 12 and the person ahead of you cancels. You move up one place, but your ticket still says 12. If a doctor needs to see an urgent case first, the order can change again.
+
+ClinicQ calculates how many people are waiting ahead of you for the same doctor. It puts urgent visits first, then sorts by ticket number. Cancellations free up a place in the doctor's schedule. Completed visits still count toward the daily limit.
+
+The Express API assigns tickets inside a MongoDB transaction. Two bookings for the same day update the same counter, so a retry checks capacity again before taking the last place. A unique index also prevents duplicate tickets. This keeps the rules simple for a single clinic, though the daily counter can become a bottleneck on busy days.
+
+## How the app fits together
 
 ```mermaid
 flowchart LR
-    P[Patient] --> UI[React / Vite]
-    D[Doctor] --> UI
-    R[Reception] --> UI
-    A[Owner] --> UI
-    UI -->|HTTPS| API[Express on Render]
-    API -->|Transactions and indexes| DB[(MongoDB Atlas)]
-    API -->|SSE refresh signals| UI
-    API -->|Tickets only| TV[Public display]
-    API -. optional .-> Mail[Resend]
+    UI[React dashboards] -->|HTTPS| API[Express]
+    API -->|Visits and sessions| DB[(MongoDB)]
+    API -->|Refresh events| UI
+    Board[Waiting room] -->|Request ticket numbers| API
+    API -. Optional email .-> Mail[Resend]
 ```
 
-```mermaid
-sequenceDiagram
-    Patient->>API: Choose doctor and date
-    API->>MongoDB: Increment daily counter inside transaction
-    API->>MongoDB: Check schedule, existing visits and remaining capacity
-    MongoDB-->>API: Commit ticket or abort
-    API-->>Patient: Stable ticket and calculated position
-    Reception->>API: Record manual payment once
-    Doctor->>API: Claim assigned paid visit
-    API-->>Display: Refresh anonymous ticket board
-    Doctor->>API: Complete consultation
-```
+The server sends a refresh signal when the queue changes. Each screen then requests the data its user can see. A periodic refresh covers missed events.
 
-## Access model
+| Role | What they can do |
+| --- | --- |
+| Patient | Book up to 90 days ahead, check their place, cancel an unpaid waiting visit and download receipts |
+| Receptionist | Register walk-ins, assign unclaimed visits, flag emergencies and record fees |
+| Doctor | See assigned visits and start or finish one consultation at a time |
+| Owner | Manage staff access and shifts, review daily totals and check recent activity |
 
-| Actor | API surface | Controls |
-|---|---|---|
-| Public | /api/auth, /api/events, /api/appointments/queue/public | Patient signup and today's anonymized queue |
-| Patient | /api/appointments | Own visits, doctor selection, receipts and unpaid cancellation |
-| Reception | /api/receptionist, /api/appointments/walk-in | Day queue, walk-ins, urgency, fees and receipts |
-| Doctor | /api/doctor | Assigned queue, start and complete |
-| Owner | /api/admin | Staff, schedules, password resets, disabling, reports, audit events and TOTP enrollment |
+All schedules use India Standard Time. A patient can have one active booking per day. Reception handles questions about paid visits because the app doesn't issue refunds.
 
-The clinic uses Asia/Kolkata time and a 90-day booking horizon. Set weekly clinic days, hours and daily capacity on each doctor. One patient may have one active appointment per date. The counter serializes bookings for the day. A unique partial index protects assigned tickets, including cancelled visits. Ticket numbers stay fixed. Positions count waiting visits for the same doctor, with urgent visits first. Completed visits consume capacity. Cancelled visits free a place. Paid bookings require manual handling at reception and cannot be cancelled online. Fees are recorded in paise. There is no payment gateway or automated refund.
+## Run the app locally
 
-## Run locally
-
-Use Node 22.13+ and a MongoDB replica set with transactions. For a disposable local run with isolated demo data, install dependencies and use the test harness below. For persistent development, use a separate database and copy server/.env.example to server/.env. Replace MONGO_URI and JWT_SECRET. Never reuse production secrets or commit an environment file.
+Use Node.js 22.13 or later and a MongoDB replica set. Booking uses transactions, so a standalone MongoDB server won't work.
 
 ```sh
-npm ci --prefix client --legacy-peer-deps
 npm ci --prefix server
+npm ci --prefix client --legacy-peer-deps
+```
+
+Copy `server/.env.example` to `server/.env`. Set `MONGO_URI` to a development database and generate a private `JWT_SECRET`. Follow the [owner setup guide](server/README.md) to create a doctor and assign a shift before booking your first visit.
+
+Run `npm start --prefix server` in one terminal and `npm start --prefix client` in another. Open [localhost:3000](http://localhost:3000). The hosted demo accounts aren't created automatically in a new database.
+
+See the [client guide](client/README.md) for Vite settings and the [server guide](server/README.md) for authentication, Docker and email.
+
+## Run the tests
+
+The browser tests start a temporary MongoDB replica set and create their own accounts. You can run them without a hosted database or owner key. The first run downloads MongoDB. On Windows the tests use installed Chrome. On other platforms, install Chromium with the command below.
+
+```sh
 npm ci --prefix qa --ignore-scripts
 npm run build --prefix client
 npm test --prefix server
@@ -68,34 +71,6 @@ node qa/node_modules/playwright/cli.js install chromium
 node qa/run.cjs
 ```
 
-The harness starts a temporary loopback replica set, generates synthetic accounts and isolated credentials, simulates email delivery and exercises the compiled app in Chromium. It downloads a MongoDB binary on first run. Windows uses installed Chrome. It ignores the hosted database and stops the replica set after testing. Screenshots go to qa/artifacts. The tests never need the real owner key. To work on the UI, start the server with `npm start --prefix server` and Vite with `npm start --prefix client` in separate terminals.
+The suite books 50 visits at once and checks that all 50 tickets are different. It also checks what happens when two people request the last place or two receptionists record the same payment. In both races, one request should succeed and the other should return HTTP 409.
 
-### Owner access
-
-Generate a key and digest in a private terminal for a new installation. Store the first line in your password manager and set only the second line as CLINIC_OWNER_KEY_SHA256. Never place secrets in VITE_ variables. Rotate by generating a new pair, updating the digest and restarting.
-
-```sh
-node -e "const c=require('node:crypto'), k=c.randomBytes(32).toString('base64url'); console.log(k); console.log(c.createHash('sha256').update(k).digest('hex'))"
-```
-
-Visit /admin, sign in, and choose Set up authenticator. Save the enrollment secret privately before verifying a code. A new owner sign-in replaces the previous session. The browser holds the token in memory for up to 15 minutes. A refresh signs you out locally. Explicit sign-out revokes access in MongoDB. Ordinary accounts use one-hour HttpOnly cookies. Production requires HTTPS. Writes require the X-ClinicQ header set to 1. Staff edits invalidate previous logins. Only enable verified staff. Set a new password for pending accounts. Resolve active visits before disabling a doctor.
-
-### Delivery and runtime
-
-Set SERVE_CLIENT=true for single-origin deployment. GET /healthz checks database readiness. Use one Render instance for immediate server-sent events. A periodic refresh recovers missed events. To run the Docker image, use `docker build -t clinicq .` and `docker run --rm --env-file server/.env -p 5000:5000 clinicq` with a reachable development replica set and HTTPS reverse proxy for secure cookies.
-
-Email is optional and off by default. Only configure RESEND_API_KEY and CLINIC_FROM with a verified sender, recipient permission and an approved sending budget. The patient must opt in. Booking confirmations use an idempotency key. The process checks for pending mail every 15 minutes while awake and sends next-day reminders. Free-tier sleep can delay or skip a reminder. Use a durable scheduler and verified patient addresses before relying on delivery.
-
-## Evidence and tradeoffs
-
-| Isolated check | Observed result |
-|---|---|
-| 50 simultaneous synthetic bookings for a single doctor and date | 50 successes and 50 distinct tickets |
-| Two patients competing for one remaining slot | One success and one conflict |
-| Duplicate submissions for one patient | One success and one conflict |
-| Two concurrent fee requests | One payment and one conflict |
-| Chromium workflow | Signup, booking, walk-in, priority, fee, consultation, display, completion and staff revocation |
-
-The test harness reports local startup time, warm health-check latency and p95 booking latency on a single-node replica set. Hosted performance depends on the database region and whether the server is already running.
-
-GitHub Actions checks pushes and pull requests to `main`. It audits all three dependency trees, runs server and browser tests, and builds the Docker image.
+The browser tests cover the visit from registration through consultation, all three demo buttons and staff deactivation. Screenshots go to `qa/artifacts`. Timings in the test output describe the local run. GitHub Actions runs these checks, dependency audits and a Docker build on pushes and pull requests to `main`.

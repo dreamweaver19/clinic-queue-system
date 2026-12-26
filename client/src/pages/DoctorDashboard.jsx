@@ -44,7 +44,7 @@ function DoctorDashboard() {
       );
       setConfirmModal(null);
     } catch (err) {
-      showToast(err.response?.data?.message || "Action failed", "error");
+      showToast(err.response?.data?.message || "Could not update the visit. Please try again.", "error");
     } finally {
       setActionLoading(false);
     }
@@ -70,7 +70,7 @@ function DoctorDashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Doctor Dashboard</h1>
-          <p className="page-subtitle">Manage your patient queue</p>
+          <p className="page-subtitle">Select a date to see your patients.</p>
         </div>
         <input
           aria-label="Queue date"
@@ -121,8 +121,8 @@ function DoctorDashboard() {
       {appointments.length === 0 ? (
         <EmptyState
           icon={<FiUsers />}
-          title="No patients today"
-          description="Your queue is empty for the selected date."
+          title="No appointments for this date"
+          description="Choose another date to check your schedule."
         />
       ) : (
         <div className="card-list">

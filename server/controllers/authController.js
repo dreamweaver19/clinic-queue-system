@@ -2,7 +2,6 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-// Register a new user
 exports.register = async (req, res) => {
   try {
     const { name, email, password, role } = req.body || {};
@@ -33,7 +32,6 @@ exports.register = async (req, res) => {
 
     if (email.trim().toLowerCase().endsWith("@clinicq.example"))
       return res.status(400).json({ message: "Reserved demo address." });
-    // Check if user already exists
     const existingUser = await User.findOne({
       email: email.trim().toLowerCase(),
     });
@@ -50,14 +48,13 @@ exports.register = async (req, res) => {
       role: "patient",
     });
 
-    res.status(201).json({ message: "User registered successfully" });
+    res.status(201).json({ message: "Account created" });
   } catch (error) {
     console.error("Registration error:", error.name);
     res.status(500).json({ message: "Server error during registration" });
   }
 };
 
-// Login user
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -71,7 +68,6 @@ exports.login = async (req, res) => {
       return res.status(400).json({ message: "All fields are required" });
     }
 
-    // Explicitly select password since it has select: false
     const user = await User.findOne({
       email: email.trim().toLowerCase(),
     }).select("+password");
@@ -98,7 +94,6 @@ async function startSession(user, res) {
     });
   }
 
-  // Include role in JWT payload
   const token = jwt.sign(
     { id: user._id, role: user.role, version: user.sessionVersion },
     process.env.JWT_SECRET,
@@ -114,7 +109,7 @@ async function startSession(user, res) {
   });
   await require("../services/clinic").audit("Signed in", user.role, user.id);
   res.json({
-    message: "Login successful",
+    message: "Signed in",
     user: {
       id: user._id,
       name: user.name,
@@ -128,7 +123,7 @@ async function startSession(user, res) {
   });
 }
 
-// Only these pre-provisioned practice accounts support passwordless access.
+// Match both the role and the demo flag so a reassigned address cannot grant staff access.
 const demos = new Map([
   ["patient", "patient@clinicq.example"],
   ["doctor", "doctor@clinicq.example"],

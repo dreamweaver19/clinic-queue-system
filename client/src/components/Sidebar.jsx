@@ -1,9 +1,7 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   FiHome,
-  FiCalendar,
-  FiUsers,
   FiDollarSign,
   FiMonitor,
   FiLogOut,
@@ -13,7 +11,6 @@ import "../styles/sidebar.css";
 
 function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
   const role = user?.role;
 
   const handleLogout = () => {

@@ -32,7 +32,7 @@ function PatientDashboard() {
       showToast("Appointment cancelled", "success");
       setCancelModal(null);
     } catch (err) {
-      showToast(err.response?.data?.message || "Failed to cancel", "error");
+      showToast(err.response?.data?.message || "Could not cancel the appointment. Please try again.", "error");
     }
   };
 
@@ -54,7 +54,7 @@ function PatientDashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Patient Dashboard</h1>
-          <p className="page-subtitle">Manage your appointments</p>
+          <p className="page-subtitle">Book a visit or check your place in line.</p>
         </div>
         <Button icon={<FiPlus />} onClick={() => setBookingModal(true)}>
           Book Appointment
@@ -92,7 +92,7 @@ function PatientDashboard() {
         <EmptyState
           icon={<FiCalendar />}
           title="No appointments yet"
-          description="Book your first appointment to get started."
+          description="Choose a doctor and a date for your first visit."
           action={
             <Button onClick={() => setBookingModal(true)} icon={<FiPlus />}>
               Book Now
@@ -153,7 +153,6 @@ function PatientDashboard() {
           }}
         />
       )}
-      {/* Cancel Confirmation Modal */}
       <Modal
         isOpen={!!cancelModal}
         onClose={() => setCancelModal(null)}

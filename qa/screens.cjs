@@ -138,7 +138,7 @@ module.exports.demo = async (root) => {
         });
       await page.getByRole("button", { name: label, exact: true }).click();
       await page.waitForURL(root + path);
-      await page.getByText("Recruiter demo", { exact: true }).waitFor();
+      await page.getByText("Demo mode", { exact: true }).waitFor();
       const profile = await (
         await page.request.get(root + "/api/users/profile")
       ).json();

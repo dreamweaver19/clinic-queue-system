@@ -40,12 +40,12 @@ function ReceptionistDashboard() {
       await API.put(`/receptionist/collect/${feeModal._id}`, {
         feesAmount: amount,
       });
-      showToast("Fees collected successfully!", "success");
+      showToast("Payment recorded", "success");
       setFeeModal(null);
       setFeeAmount("");
     } catch (err) {
       showToast(
-        err.response?.data?.message || "Failed to collect fees",
+        err.response?.data?.message || "Could not record the payment. Please try again.",
         "error",
       );
     } finally {
@@ -58,7 +58,7 @@ function ReceptionistDashboard() {
       await API.put(`/receptionist/emergency/${id}`);
       showToast("Marked as emergency", "success");
     } catch {
-      showToast("Failed to mark emergency", "error");
+      showToast("Could not update the priority. Please try again.", "error");
     }
   };
 
@@ -83,7 +83,7 @@ function ReceptionistDashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Reception Dashboard</h1>
-          <p className="page-subtitle">Manage patient queue and fees</p>
+          <p className="page-subtitle">Check in walk-ins and record payments.</p>
         </div>
       </div>
 
@@ -128,7 +128,7 @@ function ReceptionistDashboard() {
         <EmptyState
           icon={<FiUsers />}
           title="No patients in queue"
-          description="The queue is empty for today."
+          description="New appointments and walk-ins will appear here."
         />
       ) : (
         <div className="card-list">
@@ -213,7 +213,6 @@ function ReceptionistDashboard() {
         </div>
       )}
 
-      {/* Fee Collection Modal */}
       <Modal
         isOpen={!!feeModal}
         onClose={() => setFeeModal(null)}

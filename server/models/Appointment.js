@@ -54,12 +54,12 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// Indexes for efficient queries
 appointmentSchema.index({ date: 1, queueNumber: 1 });
 appointmentSchema.index({ patient: 1, date: 1 });
 appointmentSchema.index({ doctor: 1, date: 1 });
 appointmentSchema.index({ date: 1, status: 1 });
 
+// Older visits may have no assigned doctor. They join the unique index on assignment.
 appointmentSchema.index(
   { date: 1, queueNumber: 1 },
   {
