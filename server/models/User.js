@@ -22,6 +22,7 @@ const userSchema = new mongoose.Schema(
       minlength: [6, "Password must be at least 6 characters"],
       select: false,
     },
+    demo: { type: Boolean, default: false, immutable: true },
     days: { type: [Number], default: [0, 1, 2, 3, 4, 5, 6] },
     shiftStart: { type: String, default: "00:00" },
     shiftEnd: { type: String, default: "23:59" },

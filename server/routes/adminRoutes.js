@@ -41,6 +41,7 @@ router.post(
 owner.mount(router);
 const staffOnly = { role: { $in: roles } };
 function publicFields({
+  demo,
   _id,
   name,
   email,
@@ -52,6 +53,7 @@ function publicFields({
   shiftEnd,
 }) {
   return {
+    demo,
     _id,
     name,
     email,
@@ -65,7 +67,9 @@ function publicFields({
 }
 router.get("/staff", async (req, res) => {
   const staff = await User.find(staffOnly)
-    .select("name email role staffStatus days capacity shiftStart shiftEnd")
+    .select(
+      "demo name email role staffStatus days capacity shiftStart shiftEnd",
+    )
     .sort({ name: 1 });
   res.json(staff.map(publicFields));
 });
@@ -100,7 +104,8 @@ async function save(req, res) {
       "Set a password of at least 12 characters and at most 72 bytes.",
     );
   }
-  if (role === "doctor") {
+  if (!id && req.body.demo === true) staff.demo = true;
+  if (roles.includes(role)) {
     const {
       days = staff.days,
       capacity = staff.capacity,
@@ -134,6 +139,28 @@ async function save(req, res) {
   bus.emit("change");
   res.status(id ? 200 : 201).json(publicFields(staff));
 }
+router.post("/demo-patient", async (req, res) => {
+  const { name, email, password } = req.body || {};
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    typeof email !== "string" ||
+    !/^[-a-z0-9.]+@clinicq[.]example$/.test(email) ||
+    typeof password !== "string" ||
+    password.length < 12 ||
+    Buffer.byteLength(password) > 72
+  )
+    return res.sendStatus(400);
+  const user = await User.create({
+    name,
+    email,
+    password: await bcrypt.hash(password, 12),
+    role: "patient",
+    demo: true,
+  });
+  await audit("Demo patient created", "owner", user.id);
+  res.status(201).json({ id: user.id, role: user.role, demo: user.demo });
+});
 router.post("/staff", save);
 router.put("/staff/:id", save);
 router.use((err, req, res, next) => {

@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const Appointment = require("../models/Appointment");
+const ClinicVisit = require("../models/Appointment");
 const User = require("../models/User");
 const {
   now,
@@ -11,7 +11,7 @@ const {
   audit,
 } = require("../services/clinic");
 const { mailReady, deliver } = require("../services/mail");
-const Counter = mongoose.model(
+const ClinicCounter = mongoose.model(
   "DayCounter",
   new mongoose.Schema({
     _id: String,
@@ -20,9 +20,24 @@ const Counter = mongoose.model(
   }),
 );
 const order = { isEmergency: -1, queueNumber: 1, _id: 1 };
-const active = { role: "doctor", staffStatus: "active" };
+// Only the server-side user record selects a data set. Never accept a mode from the request body.
+const DemoVisit = mongoose.model("DemoVisit", ClinicVisit.schema.clone());
+const DemoCounter = mongoose.model("DemoCounter", ClinicCounter.schema.clone());
+function scope(req) {
+  const demo = req.user?.demo === true;
+  return {
+    Appointment: demo ? DemoVisit : ClinicVisit,
+    Counter: demo ? DemoCounter : ClinicCounter,
+    active: {
+      role: "doctor",
+      staffStatus: "active",
+      demo: demo ? true : { $ne: true },
+    },
+  };
+}
 const live = { $in: ["waiting", "in-progress"] };
 exports.options = async (req, res) => {
+  const { Appointment, active } = scope(req);
   const date = req.query.date || now().date;
   checkDate(date);
   const doctors = await User.find(active)
@@ -33,7 +48,7 @@ exports.options = async (req, res) => {
     { $group: { _id: "$doctor", n: { $sum: 1 } } },
   ]);
   res.json({
-    mailReady: mailReady(),
+    mailReady: !req.user.demo && mailReady(),
     date,
     doctors: doctors
       .filter((d) => available(d, date))
@@ -50,6 +65,7 @@ exports.options = async (req, res) => {
   });
 };
 exports.bookAppointment = async (req, res) => {
+  const { Appointment, Counter, active } = scope(req);
   const walk = req.user.role === "receptionist";
   const { doctor, name, notify } = req.body || {};
   const date = walk ? now().date : req.body?.date;
@@ -105,7 +121,10 @@ exports.bookAppointment = async (req, res) => {
       queueNumber: ticket.value,
       ...(walk
         ? { walkIn: name.trim() }
-        : { patient: req.user._id, notify: notify === true && mailReady() }),
+        : {
+            patient: req.user._id,
+            notify: notify === true && !req.user.demo && mailReady(),
+          }),
     });
     return record.save({ session });
   });
@@ -122,6 +141,7 @@ exports.bookAppointment = async (req, res) => {
   res.status(201).json({ appointment });
 };
 exports.getMyAppointments = async (req, res) => {
+  const { Appointment } = scope(req);
   const visits = await Appointment.find({ patient: req.user._id })
     .populate("doctor", "name shiftStart shiftEnd")
     .sort("-createdAt")
@@ -146,6 +166,7 @@ exports.getMyAppointments = async (req, res) => {
   res.json(visits.map((v) => ({ ...v, ahead: ahead.get(String(v._id)) })));
 };
 exports.change = async (req, res, where, update, action) => {
+  const { Appointment } = scope(req);
   const visit = await Appointment.findOneAndUpdate(
     { _id: req.params.id, ...where },
     { $set: update },
@@ -166,6 +187,7 @@ exports.cancelAppointment = (req, res) =>
     "Booking cancelled",
   );
 exports.getPublicQueue = async (req, res) => {
+  const { Appointment } = scope(req);
   const date = now().date;
   if (req.params.date !== date) fail(400, "Only today's queue is public.");
   const rows = await Appointment.find({ date, status: live })
@@ -175,6 +197,7 @@ exports.getPublicQueue = async (req, res) => {
   res.json(rows);
 };
 exports.queue = async (req, res) => {
+  const { Appointment } = scope(req);
   const date = req.params.date;
   if (!valid(date)) fail(400, "Invalid date.");
   const visits = await Appointment.find({
@@ -187,6 +210,7 @@ exports.queue = async (req, res) => {
   res.json(visits);
 };
 exports.receipt = async (req, res) => {
+  const { Appointment } = scope(req);
   const a = await Appointment.findOne({
     _id: req.params.id,
     paymentStatus: "paid",
@@ -198,7 +222,9 @@ exports.receipt = async (req, res) => {
     .type("text/plain")
     .send(
       [
-        "ClinicQ | Fee receipt",
+        req.user.demo
+          ? "ClinicQ | DEMO ONLY - No payment taken"
+          : "ClinicQ | Fee receipt",
         "Receipt " + a.id,
         "Visit " + a.date,
         "Ticket #" + a.queueNumber,
@@ -211,6 +237,7 @@ exports.receipt = async (req, res) => {
 };
 
 exports.assign = async (req, res) => {
+  const { Appointment, Counter, active } = scope(req);
   const date = now().date,
     doctor = req.body?.doctor;
   if (!mongoose.isObjectIdOrHexString(doctor)) fail(400, "Choose a doctor.");

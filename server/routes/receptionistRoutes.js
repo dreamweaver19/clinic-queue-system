@@ -8,8 +8,18 @@ const {
   markEmergency,
 } = require("../controllers/receptionistController");
 
-router.get("/queue/:date", protect, authorize("receptionist"), getQueue);
-router.put("/collect/:id", protect, authorize("receptionist"), collectFees);
-router.put("/emergency/:id", protect, authorize("receptionist"), markEmergency);
+router.use(protect, authorize("receptionist"), (req, res, next) => {
+  const { available, now } = require("../services/clinic");
+  const { date, time } = now();
+  if (
+    req.method !== "GET" &&
+    (!available(req.user, date) || time < req.user.shiftStart)
+  )
+    return res.status(403).json({ message: "Outside your reception shift." });
+  next();
+});
+router.get("/queue/:date", getQueue);
+router.put("/collect/:id", collectFees);
+router.put("/emergency/:id", markEmergency);
 
 module.exports = router;

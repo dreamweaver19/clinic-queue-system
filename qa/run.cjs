@@ -265,6 +265,101 @@ async function run() {
         },
       );
     assert.ok((await Visit.findById(a._id)).reminderSent);
+    const makeDemo = async (role, email) =>
+      (
+        await ok(
+          "POST",
+          role === "patient" ? "/admin/demo-patient" : "/admin/staff",
+          {
+            name: "Practice " + role,
+            email,
+            password,
+            role,
+            status: "active",
+            demo: true,
+          },
+          owner,
+        )
+      ).data;
+    const sample = await makeDemo("doctor", "doctor@clinicq.example");
+    await makeDemo("receptionist", "desk@clinicq.example");
+    await makeDemo("patient", "patient@clinicq.example");
+    const demoDesk = await login("desk@clinicq.example"),
+      demoPatient = await login("patient@clinicq.example"),
+      demoDoctor = await login("doctor@clinicq.example");
+    const providers = async (cookie) =>
+      (await ok("GET", "/appointments/options", {}, cookie)).data.doctors.map(
+        (d) => d.id,
+      );
+    assert.deepEqual(await providers(demoPatient), [sample._id]);
+    assert.ok(!(await providers(reception)).includes(sample._id));
+    assert.equal(
+      (
+        await request(
+          "POST",
+          "/appointments/book",
+          { date: today, doctor: doc._id },
+          demoPatient,
+        )
+      ).code,
+      409,
+    );
+    const practice = (
+      await ok(
+        "POST",
+        "/appointments/book",
+        { date: today, doctor: sample._id },
+        demoPatient,
+      )
+    ).data.appointment;
+    assert.equal(
+      (await request("GET", "/appointments/receipt/" + a._id, {}, demoDesk))
+        .code,
+      404,
+    );
+    assert.equal(
+      (
+        await request(
+          "PUT",
+          "/receptionist/emergency/" + legacy.id,
+          {},
+          demoDesk,
+        )
+      ).code,
+      409,
+    );
+    assert.equal(
+      (
+        await request(
+          "PUT",
+          "/receptionist/emergency/" + practice._id,
+          {},
+          reception,
+        )
+      ).code,
+      409,
+    );
+    assert.equal(
+      (await ok("GET", "/receptionist/queue/" + today, {}, demoDesk)).data
+        .length,
+      1,
+    );
+    assert.equal(
+      (await ok("GET", "/appointments/queue/demo/" + today, {}, demoDesk)).data
+        .length,
+      1,
+    );
+    await ok(
+      "PUT",
+      "/receptionist/collect/" + practice._id,
+      { feesAmount: 400 },
+      demoDesk,
+    );
+    await ok("PUT", "/doctor/start/" + practice._id, {}, demoDoctor);
+    await ok("PUT", "/doctor/complete/" + practice._id, {}, demoDoctor);
+    console.log(
+      "PASS isolated demo roles, payments, doctor workflow and cross-queue denials",
+    );
     const pending = (await ok("POST", "/admin/mfa", {}, owner)).data.pending;
     const otp = new (require("../server/node_modules/otpauth").TOTP)({
       secret: pending,

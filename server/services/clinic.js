@@ -42,7 +42,9 @@ function checkDate(date) {
 function available(doctor, date) {
   return (
     doctor.days.includes(new Date(date).getUTCDay()) &&
-    (date !== now().date || now().time < doctor.shiftEnd)
+    (date !== now().date ||
+      doctor.shiftEnd === "23:59" ||
+      now().time < doctor.shiftEnd)
   );
 }
 const Audit = mongoose.model(

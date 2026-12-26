@@ -62,6 +62,28 @@ function Layout() {
         </header>
 
         <main className="layout-content">
+          {user?.demo && (
+            <aside className="demo-strip">
+              <strong>Recruiter demo</strong> · Shared practice queue. Use
+              fictional details only.
+              {user.role !== "patient" && (
+                <div>
+                  Shift ·{" "}
+                  {user.days.length === 7
+                    ? "Every day"
+                    : user.days
+                        .map(
+                          (d) =>
+                            ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][
+                              d
+                            ],
+                        )
+                        .join(", ")}{" "}
+                  · {user.shiftStart}–{user.shiftEnd} IST
+                </div>
+              )}
+            </aside>
+          )}
           <Outlet />
         </main>
       </div>

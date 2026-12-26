@@ -106,9 +106,9 @@ export default function Admin() {
         setSession(data);
       } else {
         const body = Object.fromEntries(form);
-        if (body.role === "doctor") {
+        if (body.role) {
           body.days = form.getAll("days").map(Number);
-          body.capacity = Number(body.capacity);
+          if (body.role === "doctor") body.capacity = Number(body.capacity);
         }
         const result = edit._id
           ? await api.put("/staff/" + edit._id, body, auth(session.token))
@@ -299,19 +299,21 @@ export default function Admin() {
               <option value="receptionist">Receptionist</option>
             </select>
           </label>
-          {role === "doctor" && (
+          {role && (
             <>
-              <label className="owner-field">
-                Daily capacity
-                <input
-                  name="capacity"
-                  type="number"
-                  min="1"
-                  max="200"
-                  required
-                  defaultValue={edit.capacity || 30}
-                />
-              </label>
+              {role === "doctor" && (
+                <label className="owner-field">
+                  Daily capacity
+                  <input
+                    name="capacity"
+                    type="number"
+                    min="1"
+                    max="200"
+                    required
+                    defaultValue={edit.capacity || 30}
+                  />
+                </label>
+              )}
               <label className="owner-field">
                 Shift start · IST
                 <input
@@ -425,7 +427,10 @@ export default function Admin() {
           {visible.map((person) => (
             <article key={person._id}>
               <div>
-                <strong>{person.name}</strong>
+                <strong>
+                  {person.name}
+                  {person.demo ? " · Demo" : ""}
+                </strong>
                 <p>{person.email}</p>
               </div>
               <span>{person.role}</span>

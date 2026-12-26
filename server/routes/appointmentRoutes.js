@@ -3,7 +3,24 @@ const protect = require("../middleware/authMiddleware");
 const role = require("../middleware/roleMiddleware");
 const c = require("../controllers/appointmentController");
 router.get("/queue/public/:date", c.getPublicQueue);
+router.get(
+  "/queue/demo/:date",
+  protect,
+  (req, res, next) => (req.user.demo ? next() : res.sendStatus(403)),
+  c.getPublicQueue,
+);
 router.use(protect, role("patient", "receptionist"));
+router.use((req, res, next) => {
+  const { available, now } = require("../services/clinic");
+  const { date, time } = now();
+  if (
+    req.user.role === "receptionist" &&
+    req.method !== "GET" &&
+    (!available(req.user, date) || time < req.user.shiftStart)
+  )
+    return res.status(403).json({ message: "Outside your reception shift." });
+  next();
+});
 router.get("/options", c.options);
 router.get("/receipt/:id", c.receipt);
 router.put("/assign/:id", role("receptionist"), c.assign);

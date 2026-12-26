@@ -1,14 +1,18 @@
+import { useAuth } from "../context/AuthContext";
 import { Live, useLive, today } from "../components/Live";
 import "../styles/queue-display.css";
 export default function QueueDisplay() {
-  const state = useLive("/appointments/queue/public/" + today());
+  const { user } = useAuth();
+  const state = useLive(
+    "/appointments/queue/" + (user?.demo ? "demo" : "public") + "/" + today(),
+  );
   const rows = state.error ? [] : state.data || [],
     waiting = rows.filter((a) => a.status === "waiting"),
     current = rows.filter((a) => a.status === "in-progress");
   return (
     <main className="qd-page">
       <header className="qd-header">
-        <h1 className="qd-title">ClinicQ</h1>
+        <h1 className="qd-title">ClinicQ {user?.demo ? "· Demo" : ""}</h1>
         <Live state={state} />
       </header>
       <div className="qd-main">

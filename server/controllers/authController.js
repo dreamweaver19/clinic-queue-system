@@ -31,6 +31,8 @@ exports.register = async (req, res) => {
         .json({ message: "Password must be at least 6 characters" });
     }
 
+    if (email.trim().toLowerCase().endsWith("@clinicq.example"))
+      return res.status(400).json({ message: "Reserved demo address." });
     // Check if user already exists
     const existingUser = await User.findOne({
       email: email.trim().toLowerCase(),
@@ -83,11 +85,9 @@ exports.login = async (req, res) => {
     }
 
     if (user.role !== "patient" && user.staffStatus !== "active") {
-      return res
-        .status(403)
-        .json({
-          message: "Staff access is inactive. Contact the clinic owner.",
-        });
+      return res.status(403).json({
+        message: "Staff access is inactive. Contact the clinic owner.",
+      });
     }
 
     // Include role in JWT payload
@@ -111,6 +111,10 @@ exports.login = async (req, res) => {
         id: user._id,
         name: user.name,
         email: user.email,
+        demo: user.demo,
+        days: user.days,
+        shiftStart: user.shiftStart,
+        shiftEnd: user.shiftEnd,
         role: user.role,
       },
     });
