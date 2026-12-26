@@ -6,7 +6,7 @@ ClinicQ handles appointments and walk-ins for a single clinic. Each doctor has a
 
 ## Try a visit from start to finish
 
-Choose a role under **Try a demo**. No password is needed. Everyone using the demo shares a separate practice queue, so please use fictional details.
+Choose a role under **Try a demo**. No password is needed. Everyone using the demo shares a separate practice queue, so please use fictional details. Practice visits reset at midnight in India or when the service next starts. This includes bookings for future dates.
 
 1. Choose **Patient** and book a visit with Dr Aditi Sharma for today. Note the ticket number.
 2. Sign out and choose **Receptionist**. Find the ticket and record a fee. This just marks the visit as paid. No money changes hands.
@@ -58,6 +58,8 @@ Copy `server/.env.example` to `server/.env`. Set `MONGO_URI` to a development da
 Run `npm start --prefix server` in one terminal and `npm start --prefix client` in another. Open [localhost:3000](http://localhost:3000). The hosted demo accounts aren't created automatically in a new database.
 
 See the [client guide](client/README.md) for Vite settings and the [server guide](server/README.md) for authentication, Docker and email.
+
+See [SECURITY.md](SECURITY.md) to report a security issue privately.
 
 ## Run the tests
 

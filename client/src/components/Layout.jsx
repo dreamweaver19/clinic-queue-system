@@ -64,7 +64,7 @@ function Layout() {
         <main className="layout-content">
           {user?.demo && (
             <aside className="demo-strip">
-              <strong>Demo mode</strong> · Other visitors can see this practice queue. Use fictional details only.
+              <strong>Demo mode</strong> · Use fictional details only. Shared visits reset at midnight IST.
               {user.role !== "patient" && (
                 <div>
                   Shift ·{" "}

@@ -97,6 +97,7 @@ connectDB().then(async () => {
   await Promise.all(
     Object.values(require("mongoose").models).map((m) => m.init()),
   );
+  await require("./services/demoCleanup").startDemoCleanup();
   const mail = require("./services/mail");
   if (mail.mailReady()) {
     const tick = () =>

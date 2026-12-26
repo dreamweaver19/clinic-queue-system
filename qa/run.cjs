@@ -371,6 +371,28 @@ async function run() {
     console.log(
       "PASS isolated demo roles, payments, doctor workflow and cross-queue denials",
     );
+    const { clearOldDemoVisits } = require("../server/services/demoCleanup");
+    require("../server/controllers/appointmentController");
+    const DemoVisit = mongo.model("DemoVisit");
+    const DemoCounter = mongo.model("DemoCounter");
+    const before = await Visit.countDocuments();
+    const accounts = await User.countDocuments();
+    const midnight = new Date(today + "T00:00:00+05:30");
+    const old = await DemoVisit.collection.insertOne({
+      createdAt: new Date(midnight.getTime() - 1),
+      date: next(5),
+      queueNumber: 999,
+    });
+    await DemoCounter.create({ _id: next(-1), value: 8 });
+    assert.equal(await clearOldDemoVisits(midnight), 1);
+    assert.equal(await clearOldDemoVisits(midnight), 0);
+    assert.equal(await DemoVisit.exists({ _id: old.insertedId }), null);
+    assert.ok(await DemoVisit.exists({ _id: practice._id }));
+    assert.equal(await DemoCounter.findById(next(-1)), null);
+    assert.ok(await DemoCounter.findById(today));
+    assert.equal(await Visit.countDocuments(), before);
+    assert.equal(await User.countDocuments(), accounts);
+    console.log("PASS daily demo cleanup preserves clinic visits and accounts");
     const pending = (await ok("POST", "/admin/mfa", {}, owner)).data.pending;
     const otp = new (require("../server/node_modules/otpauth").TOTP)({
       secret: pending,
