@@ -1,4 +1,5 @@
 import { Live, useLive, Receipt, today } from "../components/Live";
+import { ReceptionScan } from "../components/CheckIn";
 import Booking from "../components/Booking";
 import { useState } from "react";
 import API from "../api/api";
@@ -45,7 +46,8 @@ function ReceptionistDashboard() {
       setFeeAmount("");
     } catch (err) {
       showToast(
-        err.response?.data?.message || "Could not record the payment. Please try again.",
+        err.response?.data?.message ||
+          "Could not record the payment. Please try again.",
         "error",
       );
     } finally {
@@ -83,11 +85,16 @@ function ReceptionistDashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Reception Dashboard</h1>
-          <p className="page-subtitle">Check in walk-ins and record payments.</p>
+          <p className="page-subtitle">
+            Check in walk-ins and record payments.
+          </p>
         </div>
       </div>
 
-      <Button onClick={() => setWalk(true)}>Register walk-in</Button>
+      <div className="arrival-actions">
+        <Button onClick={() => setWalk(true)}>Register walk-in</Button>
+        <ReceptionScan />
+      </div>
       {walk && (
         <Booking
           walk
@@ -153,6 +160,7 @@ function ReceptionistDashboard() {
                   <span className="card-label">Status</span>
                   <StatusBadge status={a.status} />
                 </div>
+                {a.checkedInAt && <span className="arrived">Checked in</span>}
                 {a.isEmergency && (
                   <div className="card-row">
                     <span className="emergency-badge">

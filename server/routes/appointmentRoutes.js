@@ -21,6 +21,10 @@ router.use((req, res, next) => {
     return res.status(403).json({ message: "Outside your reception shift." });
   next();
 });
+const checkin = require("../controllers/checkin");
+const limit = require("express-rate-limit")({ windowMs: 60000, max: 60 });
+router.post("/pass/:id", role("patient"), limit, checkin.issue);
+router.post("/check-in", role("receptionist"), limit, checkin.redeem);
 router.get("/options", c.options);
 router.get("/receipt/:id", c.receipt);
 router.put("/assign/:id", role("receptionist"), c.assign);

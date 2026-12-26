@@ -13,6 +13,12 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 8
     env:
       MONGOMS_VERSION: 8.0.16
     steps:
@@ -35,6 +41,7 @@ jobs:
       - run: npm ci --prefix qa --ignore-scripts
       - run: npm audit --prefix client && npm audit --prefix server && npm audit --prefix qa
       - run: npm test --prefix server
+      - run: node qa/cache.cjs
       - run: npm run build --prefix client
       - run: node qa/node_modules/playwright/cli.js install --with-deps chromium
       - run: node qa/run.cjs

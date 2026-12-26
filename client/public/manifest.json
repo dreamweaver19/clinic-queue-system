@@ -1,1 +1,22 @@
-{"short_name":"ClinicQ","name":"ClinicQ Appointments","icons":[{"src":"/clinic.svg","sizes":"any","type":"image/svg+xml"}],"start_url":"/","display":"standalone","theme_color":"#4338ca","background_color":"#f8fafc"}
+{
+  "id": "/",
+  "name": "ClinicQ Appointments",
+  "short_name": "ClinicQ",
+  "display": "standalone",
+  "scope": "/",
+  "start_url": "/",
+  "background_color": "#f8fafc",
+  "theme_color": "#4338ca",
+  "icons": [
+    {
+      "src": "/logo192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -10,6 +10,9 @@ const appointmentSchema = new mongoose.Schema(
       },
     },
     walkIn: { type: String, trim: true, maxlength: 100 },
+    checkedInAt: Date,
+    passHash: { type: String, select: false, index: true, sparse: true },
+    passExpires: { type: Date, select: false },
     paidAt: Date,
     startedAt: Date,
     completedAt: Date,
@@ -57,6 +60,7 @@ const appointmentSchema = new mongoose.Schema(
 appointmentSchema.index({ date: 1, queueNumber: 1 });
 appointmentSchema.index({ patient: 1, date: 1 });
 appointmentSchema.index({ doctor: 1, date: 1 });
+appointmentSchema.index({ doctor: 1, status: 1, completedAt: -1 });
 appointmentSchema.index({ date: 1, status: 1 });
 
 // Older visits may have no assigned doctor. They join the unique index on assignment.

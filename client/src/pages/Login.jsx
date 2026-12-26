@@ -1,3 +1,4 @@
+import Install from "../components/Install";
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -94,6 +95,12 @@ function Login() {
               : "Shared practice queue · Use fictional details only"}
           </p>
         </section>
+        <div className="tour-links">
+          <a href="/tour.mp4" target="_blank" rel="noreferrer">
+            ▶ Watch the walkthrough
+          </a>
+          <Install />
+        </div>
         <div className="login-divider">or sign in with email</div>
         <form
           onSubmit={(e) => {

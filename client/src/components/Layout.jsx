@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
+import Feedback from "./Feedback";
 import Sidebar from "./Sidebar";
 import { useAuth } from "../context/AuthContext";
 import { FiMenu, FiMoon, FiSun, FiLogOut } from "react-icons/fi";
@@ -33,6 +34,7 @@ function Layout() {
           </button>
 
           <div className="topbar-right">
+            <Feedback />
             <button
               className="topbar-icon-btn"
               onClick={toggleDarkMode}
@@ -64,7 +66,8 @@ function Layout() {
         <main className="layout-content">
           {user?.demo && (
             <aside className="demo-strip">
-              <strong>Demo mode</strong> · Use fictional details only. Shared visits reset at midnight IST.
+              <strong>Demo mode</strong> · Use fictional details only. Shared
+              visits reset at midnight IST.
               {user.role !== "patient" && (
                 <div>
                   Shift ·{" "}

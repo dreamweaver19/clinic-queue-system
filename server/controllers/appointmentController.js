@@ -35,6 +35,7 @@ function scope(req) {
     },
   };
 }
+exports.scope = scope;
 const live = { $in: ["waiting", "in-progress"] };
 exports.options = async (req, res) => {
   const { Appointment, active } = scope(req);
@@ -163,7 +164,9 @@ exports.getMyAppointments = async (req, res) => {
     ahead.set(String(a._id), n);
     counts.set(k, n + 1);
   }
-  res.json(visits.map((v) => ({ ...v, ahead: ahead.get(String(v._id)) })));
+  for (const v of visits) v.ahead = ahead.get(String(v._id));
+  await require("../services/estimates").predict(visits, Appointment);
+  res.json(visits);
 };
 exports.change = async (req, res, where, update, action) => {
   const { Appointment } = scope(req);

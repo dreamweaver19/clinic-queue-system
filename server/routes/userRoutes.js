@@ -18,4 +18,5 @@ router.get("/profile", protect, (req, res) => {
   });
 });
 
+router.post("/feedback", protect, require("../services/insights").feedback);
 module.exports = router;

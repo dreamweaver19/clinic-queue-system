@@ -155,6 +155,8 @@ function mount(router) {
     res.json({
       date,
       stats: stats || {},
+      clinic: await require("./insights").trends(false),
+      demo: await require("./insights").trends(true),
       events: await Audit.find()
         .sort({ at: -1 })
         .limit(20)

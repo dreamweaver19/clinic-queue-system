@@ -1,4 +1,5 @@
 import { Live, useLive, Receipt, today } from "../components/Live";
+import { PatientPass } from "../components/CheckIn";
 import Booking from "../components/Booking";
 import { useState } from "react";
 import API from "../api/api";
@@ -32,7 +33,11 @@ function PatientDashboard() {
       showToast("Appointment cancelled", "success");
       setCancelModal(null);
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not cancel the appointment. Please try again.", "error");
+      showToast(
+        err.response?.data?.message ||
+          "Could not cancel the appointment. Please try again.",
+        "error",
+      );
     }
   };
 
@@ -54,7 +59,9 @@ function PatientDashboard() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Patient Dashboard</h1>
-          <p className="page-subtitle">Book a visit or check your place in line.</p>
+          <p className="page-subtitle">
+            Book a visit or check your place in line.
+          </p>
         </div>
         <Button icon={<FiPlus />} onClick={() => setBookingModal(true)}>
           Book Appointment
@@ -126,8 +133,29 @@ function PatientDashboard() {
                     <span className="card-value">{a.ahead ?? "…"} waiting</span>
                   </div>
                 )}
+                {a.estimate && (
+                  <div className="wait-time">
+                    <b>
+                      {a.estimate.minutes
+                        ? "About " + a.estimate.minutes + " min"
+                        : "Next in line"}
+                    </b>
+                    <small>
+                      {a.estimate.samples < 3
+                        ? "Based on a 10 min default"
+                        : a.estimate.typical +
+                          " min median · " +
+                          a.estimate.samples +
+                          " visits"}{" "}
+                      · Priority can change
+                    </small>
+                  </div>
+                )}
               </div>
               <div className="card-actions">
+                {a.status === "waiting" && a.date === today() && (
+                  <PatientPass visit={a} />
+                )}
                 {a.paymentStatus === "paid" ? <Receipt id={a._id} /> : null}
                 {a.status === "waiting" && a.paymentStatus === "pending" && (
                   <Button

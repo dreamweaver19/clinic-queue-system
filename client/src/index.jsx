@@ -10,3 +10,8 @@ root.render(
   </React.StrictMode>,
 );
 import "./styles/clinic.css";
+import "./styles/visits.css";
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker
+    .register("/sw.js")
+    .catch(() => console.warn("Offline page unavailable"));

@@ -44,8 +44,50 @@ module.exports = async ({ root, key, password, doc, desk }) => {
     await button(patient, "Confirm booking");
     await patient.getByText("#1", { exact: true }).waitFor();
     await capture(patient);
+    await button(patient, "Check-in QR");
+    const code = (
+      await patient.locator(".pass-box strong").innerText()
+    ).replaceAll(" ", "");
+    await patient.screenshot({
+      path: "qa/artifacts/pass.png",
+      style: ".toast-container{visibility:hidden}",
+      animations: "disabled",
+    });
+    const qr = (await patient.locator(".pass-box svg").screenshot()).toString(
+      "base64",
+    );
+    await button(patient.getByRole("dialog"), "Close");
     const rec = await page("/");
     await signin(rec, desk.email);
+    await button(rec, "Check in patient");
+    // Feed the patient's actual QR pixels into a synthetic camera.
+    await rec.evaluate((data) => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + data;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 416;
+        const ctx = canvas.getContext("2d");
+        const stream = canvas.captureStream(10);
+        const paint = () => {
+          ctx.drawImage(image, 0, 0, 416, 416);
+          if (stream.active) requestAnimationFrame(paint);
+        };
+        paint();
+        return stream;
+      };
+    }, qr);
+    await button(rec, "Scan with camera");
+    await rec.waitForFunction(
+      (expected) =>
+        document.querySelector(".pass-box input")?.value === expected,
+      code,
+      { timeout: 10000 },
+    );
+    console.log("PASS camera decoder reads generated QR");
+    await button(rec, "Confirm check-in");
+    await patient.getByText("Checked in", { exact: true }).waitFor();
     await button(rec, "Register walk-in");
     await rec.locator("[name=name]").fill("Ravi Sen");
     await rec.locator("select").selectOption(doc._id);
@@ -89,6 +131,11 @@ module.exports = async ({ root, key, password, doc, desk }) => {
     await admin.getByLabel("Private owner key").fill(key);
     await button(admin, "Open staff directory");
     await admin.locator(".metrics").waitFor();
+    await admin.getByLabel("Date range").selectOption("30");
+    await admin.getByLabel("Metric", { exact: true }).selectOption("arrivals");
+    assert.equal(await admin.locator(".trend-bars button").count(), 30);
+    await admin.getByLabel("Date range").selectOption("7");
+    await admin.getByLabel("Metric", { exact: true }).selectOption("visits");
     await capture(admin);
     await button(admin, "Manage Dev Singh");
     await admin.locator("[name=status]").selectOption("disabled");
@@ -101,6 +148,18 @@ module.exports = async ({ root, key, password, doc, desk }) => {
       .locator(".status-badge")
       .filter({ hasText: "Cancelled" })
       .waitFor();
+    await button(patient, "Give feedback");
+    await patient.locator(".rating button").last().click();
+    await button(patient, "Send rating");
+    await patient.getByText("Thanks for your feedback.").waitFor();
+    await patient.evaluate(() =>
+      navigator.serviceWorker.ready.then(() => true),
+    );
+    await patient.context().setOffline(true);
+    await patient.goto(root + "/offline-check");
+    await patient.getByText("You're offline").waitFor();
+    await patient.context().setOffline(false);
+    console.log("PASS patient pass, feedback, trends and offline fallback");
     await rec.reload();
     await rec.waitForURL(root + "/");
     console.log(

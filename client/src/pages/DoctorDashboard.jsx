@@ -44,7 +44,11 @@ function DoctorDashboard() {
       );
       setConfirmModal(null);
     } catch (err) {
-      showToast(err.response?.data?.message || "Could not update the visit. Please try again.", "error");
+      showToast(
+        err.response?.data?.message ||
+          "Could not update the visit. Please try again.",
+        "error",
+      );
     } finally {
       setActionLoading(false);
     }
@@ -146,6 +150,7 @@ function DoctorDashboard() {
                   <span className="card-label">Status</span>
                   <StatusBadge status={a.status} />
                 </div>
+                {a.checkedInAt && <span className="arrived">Checked in</span>}
                 {a.isEmergency && (
                   <div className="card-row">
                     <span className="emergency-badge">

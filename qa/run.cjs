@@ -64,6 +64,7 @@ async function run() {
         JWT_SECRET: secret,
         CLINIC_OWNER_KEY_SHA256: createHash("sha256").update(key).digest("hex"),
         MONGO_URI: uri,
+        REDIS_URL: "",
         RESEND_API_KEY: "",
         CLINIC_FROM: "",
       },
@@ -145,6 +146,7 @@ async function run() {
     assert.equal((await book(0, next(-1))).code, 400);
     const date = next(1),
       times = [];
+    const burstStart = performance.now();
     const results = await Promise.all(
       sessions.map(async (_, i) => {
         const t = performance.now();
@@ -158,6 +160,18 @@ async function run() {
       results.reduce((v, r) => ({ ...v, [r.code]: (v[r.code] || 0) + 1 }), {}),
       "p95 ms",
       Math.round(times.sort((a, b) => a - b)[47]),
+    );
+    const elapsed = performance.now() - burstStart;
+    console.log(
+      "Booking benchmark",
+      JSON.stringify({
+        requests: times.length,
+        p50: Math.round(times[24]),
+        p95: Math.round(times[47]),
+        max: Math.round(times[49]),
+        elapsedMs: Math.round(elapsed),
+        perSecond: +((times.length * 1000) / elapsed).toFixed(1),
+      }),
     );
     assert.ok(results.every((r) => r.code === 201));
     assert.equal(
@@ -173,6 +187,21 @@ async function run() {
     assert.deepEqual(dup.map((r) => r.code).sort(), [201, 409]);
     const a = (await book(0, today)).data.appointment;
     const b = (await book(1, today)).data.appointment;
+    const issue = "/appointments/pass/" + a._id;
+    assert.equal((await request("POST", issue, {}, sessions[1])).code, 409);
+    const first = (await ok("POST", issue, {}, sessions[0])).data;
+    const pass = (await ok("POST", issue, {}, sessions[0])).data;
+    const redeem = (code, session = reception) =>
+      request("POST", "/appointments/check-in", { code }, session);
+    assert.equal((await redeem(first.code)).code, 409);
+    assert.equal((await redeem(pass.code, sessions[0])).code, 403);
+    const checkins = await Promise.all([redeem(pass.code), redeem(pass.code)]);
+    assert.deepEqual(checkins.map((r) => r.code).sort(), [200, 409]);
+    const mine = (
+      await ok("GET", "/appointments/my", {}, sessions[0])
+    ).data.find((v) => v._id === a._id);
+    assert.ok(mine.checkedInAt && mine.estimate.minutes >= 0 && !mine.passHash);
+    console.log("PASS one-time check-in and wait estimate");
     await ok("PUT", "/receptionist/emergency/" + b._id, {}, reception);
     assert.equal(
       (await ok("GET", "/appointments/my", {}, sessions[0])).data.find(
@@ -302,6 +331,23 @@ async function run() {
       (await ok("GET", "/appointments/options", {}, cookie)).data.doctors.map(
         (d) => d.id,
       );
+    const baseline =
+      (await ok("GET", "/admin/report", {}, owner)).data.clinic.days.at(-1)
+        .votes || 0;
+    const rating = { rating: 4, topic: "Queue" };
+    assert.equal(
+      (await request("POST", "/users/feedback", rating, demoPatient)).code,
+      204,
+    );
+    assert.equal(
+      (await request("POST", "/users/feedback", rating, demoPatient)).code,
+      409,
+    );
+    const report = (await ok("GET", "/admin/report", {}, owner)).data;
+    assert.equal(report.demo.days.at(-1).votes, 1);
+    assert.equal(report.demo.topics[0].average, 4);
+    assert.equal(report.clinic.days.at(-1).votes || 0, baseline);
+    console.log("PASS separate clinic and demo feedback");
     assert.deepEqual(await providers(demoPatient), [sample._id]);
     assert.ok(!(await providers(reception)).includes(sample._id));
     assert.equal(

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiShield, FiPlus, FiLogOut, FiEdit2, FiUsers } from "react-icons/fi";
 import axios from "axios";
+import Trends from "../components/Trends";
 import Button from "../components/Button";
 import "../styles/admin.css";
 
@@ -257,6 +258,7 @@ export default function Admin() {
           </div>
         </section>
       )}
+      {!edit && report?.clinic && <Trends report={report} />}
       {!edit && error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {edit ? (

@@ -2,6 +2,26 @@ const dist = require("swagger-ui-dist");
 const routes = [
   [
     "post",
+    "/api/appointments/pass/{id}",
+    "Patient",
+    "Create a five-minute pass for today's visit",
+  ],
+  [
+    "post",
+    "/api/appointments/check-in",
+    "Receptionist",
+    "Redeem a patient pass once",
+    "code",
+  ],
+  [
+    "post",
+    "/api/users/feedback",
+    "Session",
+    "Rate this session once from 1 to 5",
+    "rating topic",
+  ],
+  [
+    "post",
     "/api/auth/demo",
     "Public",
     "Sign in to a shared practice account (patient, doctor or receptionist)",
@@ -180,7 +200,8 @@ for (const [method, path, tag, summary, fields] of routes) {
   const status = path.includes("/assign/")
     ? 204
     : (method === "delete" && path.endsWith("session")) ||
-        path.endsWith("logout")
+        path.endsWith("logout") ||
+        path.endsWith("feedback")
       ? 204
       : method === "post" && /register|book|walk-in|staff/.test(path)
         ? 201
@@ -215,6 +236,7 @@ for (const [method, path, tag, summary, fields] of routes) {
                     notify: "boolean",
                     feesAmount: "number",
                     capacity: "integer",
+                    rating: "integer",
                   }[k] || "string",
               },
         ];

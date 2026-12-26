@@ -1,0 +1,195 @@
+.tour-links,
+.arrival-actions,
+.rating,
+.insight-controls,
+.trend-summary,
+.card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tour-links {
+  justify-content: center;
+  font-size: 13px;
+  margin: 10px 0 14px;
+}
+.tour-links a,
+.tour-links button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: #4338ca;
+  background: none;
+  border: 0;
+}
+.tour-links button {
+  border-left: 1px solid #c7d2fe;
+  padding-left: 10px;
+}
+.tour-links a:hover,
+.tour-links button:hover {
+  text-decoration: underline;
+}
+.pass-box {
+  display: grid;
+  gap: 15px;
+  text-align: center;
+  justify-items: center;
+}
+.pass-box strong {
+  font: 700 20px monospace;
+  letter-spacing: 1px;
+}
+.pass-box label {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  font-weight: 600;
+}
+.pass-box input,
+.pass-box select,
+.insights select {
+  border: 1px solid var(--border-medium);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  padding: 10px;
+  border-radius: 9px;
+  font: inherit;
+  min-width: 0;
+}
+.pass-box video {
+  width: 100%;
+  max-height: 260px;
+  border-radius: 12px;
+}
+.pass-box p,
+.wait-time small,
+.trend-summary small {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.pass-box [role="alert"] {
+  color: #dc2626;
+}
+.rating button {
+  width: 36px;
+  height: 40px;
+  border: 1px solid var(--border-medium);
+  border-radius: 9px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.rating button[aria-pressed="true"] {
+  background: #4338ca;
+  color: white;
+}
+.arrived {
+  display: inline-block;
+  background: #ccfbf1;
+  color: #115e59;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  width: fit-content;
+}
+.wait-time {
+  display: grid;
+  gap: 2px;
+  margin-top: 5px;
+}
+.wait-time b {
+  font-size: 15px;
+  color: var(--primary-500);
+}
+.insights {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  padding: clamp(14px, 3vw, 24px);
+  margin: 0 0 22px;
+  font-size: 14px;
+}
+.insight-controls h2 {
+  font-size: 18px;
+  margin-right: auto;
+}
+.insight-controls select {
+  font-size: 14px;
+  padding: 7px;
+}
+.trend-summary {
+  justify-content: space-between;
+  margin: 12px 0;
+  color: var(--text-secondary);
+}
+.trend-summary b {
+  font-size: 23px;
+  color: var(--text-primary);
+}
+.trend-bars {
+  display: flex;
+  gap: clamp(2px, 0.65vw, 9px);
+  height: 116px;
+  border-bottom: 1px solid var(--border-medium);
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 28px,
+    var(--border-light) 28px 29px
+  );
+}
+.trend-bars button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+.trend-bars span {
+  background: var(--primary-400);
+  width: 100%;
+  max-width: 58px;
+  border-radius: 5px 5px 0 0;
+}
+.trend-bars button[aria-pressed="true"] span {
+  background: var(--accent-600);
+}
+.insights details {
+  margin-top: 10px;
+}
+.insights summary {
+  cursor: pointer;
+  color: var(--primary-500);
+}
+@media (max-width: 820px) {
+  .appointment-card {
+    flex-wrap: wrap;
+  }
+  .card-actions {
+    flex-shrink: 1;
+  }
+  .card-body {
+    min-width: 145px;
+  }
+}
+@media (max-width: 480px) {
+  .rating {
+    gap: 5px;
+  }
+  .topbar-right {
+    gap: 5px;
+  }
+  .insight-controls h2 {
+    width: 100%;
+  }
+  .tour-links {
+    font-size: 12px;
+  }
+}
